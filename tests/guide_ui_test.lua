@@ -14,13 +14,23 @@ me:PushEvent("playeractivated")
 local function Run(seconds) for _ = 1, seconds * 10 do E.Step(.1) end end
 local function Texts(widget) local t = {} for _, d in ipairs(E.Draw(widget)) do if d.kind == "text" then table.insert(t, d.str) end end return (table.concat(t, " / "):gsub("%s+", " ")) end
 
--- the welcome card, then butterflies
-Run(6)
+-- how much of the screen the narrator covers right now, in percent
+local function Covered() local n = 0 for _, d in ipairs(E.Draw(me.HUD)) do n = n + d.w * d.h end return n / (1280 * 720) * 100 end
+local function Face() for _, d in ipairs(E.Draw(me.HUD)) do if d.tex == "avatar_waxwell.tex" then return d end end end
+
+-- Maxwell is in the corner, the welcome comes first, then butterflies
+Run(4)
+Check("Maxwell is there", Face() ~= nil)
 Check("welcome card", Texts(me.HUD):find("Say, pal", 1, true))
 E.Put("butterfly", 4, 2)
-Run(19)
-Check("butterfly card", Texts(me.HUD):find("So full of protein", 1, true))
-Check("good and bad shown", Texts(me.HUD):find("8 health", 1, true) and Texts(me.HUD):find("naughty", 1, true))
+Run(12)
+local function Until(text) for i = 1, 300 do if Texts(me.HUD):find(text, 1, true) then return i end E.Step(.1) end return false end
+Check("butterfly remark", Until("So full of protein"))
+Check("no paper, no box", (function() for _, d in ipairs(E.Draw(me.HUD)) do if d.kind == "image" and d.tex ~= "avatar_waxwell.tex" then return false end end return true end)())
+Check("then the good news, in place of the remark", Until("8 health") and not Texts(me.HUD):find("So full of protein", 1, true))
+Check("then the bad news", Until("naughty") and not Texts(me.HUD):find("8 health", 1, true))
+Run(12)
+Check("then quiet again", not Texts(me.HUD):find("naughty", 1, true) and Face() ~= nil)
 
 -- hidden tentacle says nothing; once out it interrupts
 local t = E.Put("tentacle", 5, 0); t.anim = "idle"
@@ -29,9 +39,13 @@ t.anim = "atk"; Run(1); Check("sprung tentacle explained", Texts(me.HUD):find("S
 
 -- inspect: bigger card with a tip and the key hint
 ACTIONS.LOOKAT.fn({ doer = me, target = E.Thing("berrybush") })
-Run(1); Check("inspect card has the tip", Texts(me.HUD):find("Never eat a stack of raw berries", 1, true))
--- something nobody wrote about still gets a card
-ACTIONS.LOOKAT.fn({ doer = me, invobject = E.Thing("pumpkincookie") })
+Check("inspect ends with the tip", Until("Never eat a stack of raw berries"))
+me:AddTag("scouting"); Run(1); Check("silent and out of sight while scouting", Face() == nil)
+me:RemoveTag("scouting"); Run(1); Check("back after scouting", Face() ~= nil)
+-- something nobody wrote about (from another mod, say) still gets a card
+require("screens/redux/scrapbookdata").test_mystery = { type = "item", tex = "x.tex", weapondamage = 12, build = "x", bank = "x", anim = "idle" }
+STRINGS.NAMES.TEST_MYSTERY = "Test Mystery"
+ACTIONS.LOOKAT.fn({ doer = me, invobject = E.Thing("test_mystery") })
 Run(1); Check("auto card", Texts(me.HUD):find("label says", 1, true))
 ACTIONS.LOOKAT.fn({ doer = me, target = E.Thing("berrybush") }); Run(1)
 
@@ -62,16 +76,19 @@ Check("pearl's level", Texts(book):find("Friendship 3 of 10", 1, true))
 TheFrontEnd.keyclose = book:OnRawKey(103, false)
 Check("key closes the book", TheFrontEnd:GetActiveScreen() == nil)
 
--- cards of every entry fit on screen
+-- nothing the narrator says covers much of the screen
 local tallest, which = 0, nil
+local most, brain = 0, book.guide.brain
 E.Clear()
 for _, id in ipairs(book.guide.db.order) do
-    if not book.guide.db:Get(id).book then
-        ACTIONS.LOOKAT.fn({ doer = me, target = E.Thing(book.guide.db:Get(id).see[1] or "axe") })
-        for k in pairs(me.HUD.children) do if k.height and k.height > tallest then tallest, which = k.height, id end end
+    for _, beat in ipairs(Page.Beats(book.guide.db, { id = id, inspect = true }, brain:Known(), nil, "Click my face or press G for more.")) do
+        book.guide.card:Say(beat)
+        if book.guide.card.height > tallest then tallest, which = book.guide.card.height, id end
+        most = math.max(most, Covered())
     end
 end
-Check("tallest inspect card fits ("..which.." "..tallest..")", tallest < 480)
+book.guide.card:Silence()
+Check("tallest speech stays small ("..which.." "..tallest..")", tallest < 240)
 
 -- saving and coming back
 Run(6)
@@ -79,4 +96,4 @@ local saved = E.files["lookout_guide_TESTSESSION"]
 Check("progress saved", saved ~= nil and saved:find("butterfly", 1, true))
 me:Remove(); E.Step(.1)
 Check("clean exit", true)
-print(passed.." checks passed, "..count.." pages drawn, tallest card "..which.." "..math.floor(tallest).." px")
+print(("%d checks passed, %d pages drawn, tallest speech %s %d px, at most %.0f%% of the screen"):format(passed, count, which, tallest, most))

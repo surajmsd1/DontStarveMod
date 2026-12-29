@@ -1,7 +1,7 @@
 # Guide Mode: wishlist and build order
 
 Everything asked for, old ideas recovered from the repo, and a suggested order to build it.
-**Status (DEV-5.0.0):** the narrator, hints, guidebook, FAQ and boss pages are written and pass the
+**Status (DEV-5.1.0):** the narrator, hints, guidebook, FAQ and boss pages are written and pass the
 checks in `tests/`; the chests and events moved to `surajs-challenge/`. None of it has been played in the
 real game yet. How the guide works: `scripts/guide/README.md`.
 Items marked **(suggestion)** are proposals, not decisions.
@@ -67,8 +67,8 @@ Why it felt wrong:
 - [x] Searchable, neat, openable any time
 - [x] Farm layouts: classic, and "glitch" farms for unlimited food
 - [x] Pearl's quest: every step and your progress, viewable any time
-- [x] Boss guides for seasonal and main bosses. Later bosses are sketched so they aren't
-      spoiled; early ones can use screenshots.
+- [x] Boss guides for seasonal and main bosses. Each shows the game's own picture, blacked
+      out until you've met it.
 
 ## 6. "What's the objective?" (after you can survive)
 

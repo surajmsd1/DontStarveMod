@@ -26,7 +26,7 @@ for name, v in pairs({ ANCHOR_MIDDLE = 0, ANCHOR_LEFT = 1, ANCHOR_RIGHT = 2, ANC
     BLENDMODE = {}, GRAVITY = 0, WRAP_MODE = {}, EQUIPSLOTS = { HANDS = "hands", HEAD = "head", BODY = "body" }, FE_MUSIC = "", WHITE = { 1, 1, 1, 1 }, BLACK = { 0, 0, 0, 1 },
     HOUNDWARNINGTYPE = { LVL1 = 0, LVL1_WORM = 4 }, BRANCHES = {}, DEFAULTFONT = "opensans", BUTTONFONT = "buttonfont", TITLEFONT = "bp100", BODYTEXTFONT = "stint", HEADERFONT = "hammerhead",
     CHATFONT = "bellefair", NEWFONT = "spirequal", NEWFONT_OUTLINE = "spirequal", UIFONT = "x", TALKINGFONT = "t", NUMBERFONT = "n", CHATFONT_OUTLINE = "bellefair", FRONTEND_TITLEFONT = "x",
-    UICOLOURS = { BLACK = { 0, 0, 0, 1 }, GREY = { .5, .5, .5, 1 }, GOLD = { 1, 1, 0, 1 } }, TUNING = { TOTAL_DAY_TIME = 480 } }) do _G[name] = v end
+    UICOLOURS = { BLACK = { 0, 0, 0, 1 }, GREY = { .5, .5, .5, 1 }, BROWN_DARK = { .31, .24, .15, 1 }, GOLD = { 1, 1, 0, 1 } }, TUNING = { TOTAL_DAY_TIME = 480 } }) do _G[name] = v end
 function GetTime() return E.time end
 GetStaticTime, GetTimeReal = GetTime, GetTime
 function ClickMouseoverSoundReduction() end
@@ -37,6 +37,7 @@ function printwrap() end
 function FunctionOrValue(v, ...) if type(v) == "function" then return v(...) end return v end
 function debugstack() return debug.traceback() end
 function IsPaused() return false end
+function math.clamp(n, lo, hi) return math.max(lo, math.min(hi, n)) end
 function string.utf8sub(s, i, j) return s:sub(i, j) end -- engine function; our texts are plain ASCII
 function string.utf8len(s) return #s end
 function IsWhiteSpace(c) return c == 32 or c == 9 end
@@ -83,12 +84,17 @@ function CreateEntity()
     local transform = M({
         SetPosition = function(_, x, y) ui.x, ui.y = x, y or 0 end, GetLocalPosition = function() return ui.x, ui.y, 0 end,
         GetWorldPosition = function() return ui.x, ui.y, 0 end, SetScale = function(_, x, y) ui.sx, ui.sy = x, y or x end, GetScale = function() return ui.sx, ui.sy, 1 end,
-        SetHAnchor = function(_, a) ui.ha = a end, SetVAnchor = function(_, a) ui.va = a end, SetScaleMode = Noop, SetMaxPropUpscale = Noop, SetRotation = Noop, GetRotation = function() return 0 end,
+        SetHAnchor = function(_, a) ui.ha = a end, SetVAnchor = function(_, a) ui.va = a end, SetScaleMode = Noop, SetMaxPropUpscale = Noop, SetFacing = Noop, SetRotation = Noop, GetRotation = function() return 0 end,
         SetScissor = function(_, x, y, w, h) ui.scissor = { x, y, w, h } end, UpdateTransform = Noop, GetWorldScale = function() return 1, 1, 1 end })
     inst.entity = M({
         SetName = Noop, CallPrefabConstructionComplete = Noop, IsValid = function() return not inst.removed end, SetClickable = Noop,
         SetParent = function() ui.order = E.Order() end, MoveToBack = function() ui.order = -E.Order() end, MoveToFront = function() ui.order = E.Order() end,
         Show = function() ui.visible = true end, Hide = function() ui.visible = false end, IsVisible = function() return ui.visible end,
+        AddAnimState = function() ui.anim = {}; local an = ui.anim; inst.AnimState = M({ -- every sprite is a 200 x 260 box standing on its feet
+            SetBuild = function(_, b) assert(type(b) == "string"); an.build = b end, SetBank = function(_, b) assert(type(b) == "string"); an.bank = b end,
+            SetPercent = function(_, a, n) assert(type(a) == "string" and type(n) == "number"); an.anim = a end, MakeFacingDirty = Noop, AddOverrideBuild = Noop,
+            Hide = Noop, HideSymbol = Noop, OverrideSymbol = Noop, SetSymbolMultColour = Noop, SetMultColour = function(_, r, g, b, a) an.colour = { r, g, b, a } end,
+            GetVisualBB = function() return -100, -250, 100, 10 end }) end,
         AddUITransform = function() inst.UITransform = transform end,
         AddImageWidget = function() ui.image = { w = 64, h = 64 }; local im = ui.image; inst.ImageWidget = M({
             SetTexture = function(_, a, t) assert(type(a) == "string" and type(t) == "string", "bad texture"); im.atlas, im.tex = a, t; E.CheckTexture(a, t); if not im.sized then im.w, im.h = E.TexSize(a, t) end end,
@@ -107,17 +113,20 @@ end
 local order = 0
 function E.Order() order = order + 1 return order end
 
--- every texture asked for must exist: ours in images/*.xml, the game's in the list of names its scripts use
-local atlases = {}
+-- the guide only uses the game's pictures, and only these names from the shared atlases (all seen in the game's scripts)
+local KNOWN = {
+    ["images/scrapbook.xml"] = "scrap_wide.tex scrap_thin.tex tape1_centre.tex tape2_corner.tex inv_item_background.tex",
+    ["images/fepanel_fills.xml"] = "panel_fill_large.tex",
+    ["images/avatars.xml"] = "avatar_wilson.tex avatar_willow.tex avatar_wendy.tex avatar_wolfgang.tex avatar_wx78.tex avatar_wickerbottom.tex avatar_woodie.tex avatar_wes.tex avatar_waxwell.tex "
+        .."avatar_wathgrithr.tex avatar_webber.tex avatar_winona.tex avatar_warly.tex avatar_wormwood.tex avatar_wortox.tex avatar_wurt.tex avatar_walter.tex avatar_wanda.tex",
+}
 function E.CheckTexture(atlas, tex)
-    if atlas:find("guide_") then
-        if atlases[atlas] == nil then local f = assert(io.open(atlas), "missing atlas "..atlas); atlases[atlas] = f:read("*a"); f:close() end
-        assert(atlases[atlas]:find('"'..tex..'"', 1, true), "no "..tex.." in "..atlas)
-    end
+    if KNOWN[atlas] ~= nil then assert((" "..KNOWN[atlas].." "):find(" "..tex.." ", 1, true), "no "..tex.." in "..atlas) end
 end
 function E.TexSize(atlas, tex)
-    return ({ ["card.tex"] = 1024, ["bubble.tex"] = 1024, ["page.tex"] = 1024, ["cover.tex"] = 1024, ["tab.tex"] = 512, ["tab_on.tex"] = 512 })[tex] or (atlas:find("sketch") and 256) or 128,
-        ({ ["card.tex"] = 512, ["bubble.tex"] = 256, ["page.tex"] = 1024, ["cover.tex"] = 1024, ["tab.tex"] = 96, ["tab_on.tex"] = 96 })[tex] or (atlas:find("sketch") and 256) or 128
+    if atlas:find("scrapbook.xml") or atlas:find("fepanel") then return 300, tex:find("tape") and 80 or 300 end
+    if atlas:find("dialogrect") then return 60, 60 end
+    return 64, 64
 end
 
 -- Singletons ----------------------------------------------------------------------------------------
@@ -171,6 +180,9 @@ function E.Draw(widget)
         if ui.scissor ~= nil then clip = { x + ui.scissor[1] * sx, y + ui.scissor[2] * sy, ui.scissor[3] * sx, ui.scissor[4] * sy } end
         if ui.image ~= nil and ui.image.tex ~= nil then
             table.insert(out, { kind = "image", atlas = ui.image.atlas, tex = ui.image.tex, x = x, y = y, w = ui.image.w * sx, h = ui.image.h * sy, tint = ui.image.tint, clip = clip })
+        end
+        if ui.anim ~= nil then
+            table.insert(out, { kind = "sprite", build = ui.anim.build, x = x, y = y + 120 * sy, w = 200 * sx, h = 260 * sy, colour = ui.anim.colour, clip = clip })
         end
         if ui.text ~= nil and ui.text.str ~= "" then
             local tw, th = TextSize(ui.text)
@@ -270,12 +282,13 @@ end
 
 -- the parts of cooking and templates the guide uses
 package.loaded["cooking"] = { ingredients = {} }
+package.loaded["constants"] = true -- the names above stand in for it
 package.loaded["widgets/wordpredictionwidget"] = function() return nil end
 
-do -- the search box, straight from the game's templates.lua (the rest of that file needs the full game)
+do -- the search box and the window, straight from the game's templates.lua (the rest of that file needs the full game)
     local f = assert(io.open(E.root.."widgets/redux/templates.lua")); local src = f:read("*a"); f:close()
-    local fn = src:match("(function TEMPLATES%.StandardSingleLineTextEntry.-\nend)\n")
-    package.loaded["widgets/redux/templates"] = assert(loadstring('local Widget, Image, TextEdit = require "widgets/widget", require "widgets/image", require "widgets/textedit" local TEMPLATES = {} '..fn..' return TEMPLATES'))()
+    local fn = src:match("(function TEMPLATES%.StandardSingleLineTextEntry.-\nend)\n").."\n"..src:match("(function TEMPLATES%.RectangleWindow.-\nend)\n")
+    package.loaded["widgets/redux/templates"] = assert(loadstring('local Widget, Image, TextEdit, NineSlice = require "widgets/widget", require "widgets/image", require "widgets/textedit", require "widgets/nineslice" local TEMPLATES = {} '..fn..' return TEMPLATES'))()
 end
 
 function E.Strict() -- from here on, reading a global nobody declared is an error, as in the game

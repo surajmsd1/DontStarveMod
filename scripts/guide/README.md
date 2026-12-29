@@ -15,6 +15,14 @@ E "butterfly" {                       -- id, normally the prefab name
 }
 ```
 
+Short notes on one item fit on one line. Files that return `function(E, T)` get this shorthand:
+
+```lua
+T("hambat", "Ham Bat", "gear", "quip", "good", "bad", "tip", { see = { ... }, see_also = { ... } })
+```
+
+A `nil` name uses the game's own name.
+
 Optional fields:
 
 | Field | Meaning |
@@ -27,7 +35,7 @@ Optional fields:
 | `secret` | the book hides it until it has happened to you |
 | `again` | seconds before it may repeat |
 | `book` | book only, never pops up |
-| `rumour`, `sketch` | giants: what the book says before you meet them, and which drawing |
+| `rumour` | giants: what the book says before you meet them |
 
 Anything without an entry still gets a small page built from the game's own numbers, once it is held or examined.
 
@@ -35,8 +43,10 @@ Anything without an entry still gets a small page built from the game's own numb
 
 - `db.lua` loads the entries, `brain.lua` decides what to say when, `page.lua` lays out cards and pages, `facts.lua` reads the game's numbers
 - `/guide_main.lua` connects it to the running game
-- `/scripts/widgets/guidecard.lua` is the pop-up, `/scripts/screens/guidescreen.lua` the book
-- `/art` draws the pictures: `node art/make_art.js <tmp> && python3 art/pack.py <tmp> images`
+- `/scripts/widgets/guidecard.lua` is what Maxwell says (big outlined words, no box, a line or two at a time), `/scripts/screens/guidescreen.lua` the book
+- `entries/pictures.lua` picks the photo for pages that aren't about one thing; `entries/variants.lua` lists other shapes of a thing (cooked, planted, taller) that open the same page
+
+Every picture is the game's own: its Scrapbook photos, item icons and Maxwell's portrait. The mod ships none.
 
 ## Checks (need `lua5.1` and a copy of the game's scripts in `DST_SCRIPTS`)
 

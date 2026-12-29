@@ -2,23 +2,31 @@
 -- The game screen and the preview both draw exactly these blocks, so they always agree.
 local Page = {}
 
--- block kinds: title, sketch, quip, good, bad, label{label,text}, head, text, redacted, row{label,text}, links{ids}, veil, tracker
+-- block kinds: title, photo{id,veiled,big}, quip, good, bad, label{label,text}, head, text, redacted, row{label,text}, links{ids}, veil, tracker
 local function RedactLine(db, id) -- same entry always gets the same line
     local n = 0
     for i = 1, #id do n = n + string.byte(id, i) end
     return db.lines.redacted[n % #db.lines.redacted + 1]
 end
 
-function Page.Card(db, id, known)
-    local e = db:Get(id)
-    return { title = db:Title(id, known), quip = e.quip, good = e.good, bad = e.bad, tip = e.tip, sketch = e.sketch, cat = e.cat }
+-- What the narrator says out loud, a line or two at a time: { { {style, text}, ... }, ... }
+-- card: { musing= } or { id=, inspect= }; news = a line about who found it; key = how to open the page
+function Page.Beats(db, card, known, news, key)
+    if card.musing ~= nil then return { { { "say", card.musing } } } end
+    local e = db:Get(card.id)
+    local title = { "title", db:Title(card.id, known) }
+    local beats = { { title, { "say", e.quip } }, { title, { "good", e.good } }, { title, { "bad", e.bad } } }
+    if news ~= nil then table.insert(beats[1], 1, { "news", news }) end
+    if card.inspect and e.tip ~= nil then table.insert(beats, { title, { "tip", e.tip } }) end
+    if key ~= nil then table.insert(beats[#beats], { "key", key }) end
+    return beats
 end
 
 -- A giant nobody has met: rumour only. `peek` = the reader chose to be told.
 local function Rumour(db, e)
     local r = e.rumour
     return {
-        { "sketch", e.sketch, true }, { "title", r.name }, { "quip", r.quip },
+        { "photo", e.id, true, true }, { "title", r.name }, { "quip", r.quip },
         { "label", "When", r.when }, { "label", "Bring", r.prep }, { "label", "A hint", r.hint },
         { "redacted", RedactLine(db, e.id) }, { "veil", e.id },
     }
@@ -35,7 +43,7 @@ function Page.Build(db, facts, id, known, peek)
 
     local blocks = {}
     local function Add(...) table.insert(blocks, { ... }) end
-    if e.sketch ~= nil then Add("sketch", e.sketch, false) end
+    Add("photo", id, false, e.cat == "boss")
     Add("title", e.title or db:RealTitle(id))
     Add("quip", e.quip)
     Add("good", e.good)
@@ -54,7 +62,7 @@ function Page.Build(db, facts, id, known, peek)
     local prefabs, shown = e.see, 0
     for _, prefab in ipairs(prefabs) do
         local rows = facts:Rows(prefab)
-        if #rows > 0 and shown < 4 then
+        if #rows > 0 and shown < 6 then
             if shown == 0 then Add("head", "The numbers") end
             shown = shown + 1
             if #prefabs > 1 then Add("row", facts:Name(prefab), "") end

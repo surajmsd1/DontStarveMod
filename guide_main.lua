@@ -1,6 +1,6 @@
 -- Guide mode wiring (loaded from modmain with modimport, so it runs in the mod environment).
 -- Server half: tells each client about inspecting, the dark, hounds and Pearl; relays finds to the party.
--- Client half: looks around twice a second, feeds guide/brain.lua, draws the card and the book.
+-- Client half: looks around twice a second, feeds guide/brain.lua, draws the narrator and the book.
 local G = GLOBAL
 local require = G.require
 local NS = "LookoutGuide"
@@ -19,12 +19,6 @@ local config = {
     remember = Setting("guide_remember", true),
     enabled = Setting("guide_enabled", true),
 }
-
-Assets = Assets or {}
-for _, a in ipairs({
-    Asset("ATLAS", "images/guide_ui.xml"), Asset("IMAGE", "images/guide_ui.tex"),
-    Asset("ATLAS", "images/guide_sketches.xml"), Asset("IMAGE", "images/guide_sketches.tex"),
-}) do table.insert(Assets, a) end
 
 local db -- built once strings are final (other mods and translations may change names)
 local function GetDB()
@@ -79,27 +73,22 @@ end
 
 local function OtherPlayers() return math.max(0, #G.AllPlayers - 1) end
 
+local keyname = string.upper(string.char(config.key))
+
 local function ShowCard(card)
     if card == nil or guide.card == nil then return end
-    if card.musing ~= nil then
-        guide.card:Present({ musing = card.musing }, guide.facts, CraftingOpen())
-        return
-    end
-    local Page = require "guide/page"
-    local content = Page.Card(guide.db, card.id, guide.save.seen)
-    content.prefabs = guide.db:Get(card.id).see
-    content.inspect = card.inspect
+    local news, key
     if card.who ~= nil then
         local lines = guide.db.lines.party_lead
-        content.lead = string.format(lines[math.random(#lines)], card.who)
+        news = string.format(lines[math.random(#lines)], card.who)
     elseif card.announce and OtherPlayers() > 0 then
-        content.lead = "You found it first. I told the others."
+        news = "You found it first. I told the others."
     end
-    if card.inspect or not guide.toldkey then
+    if card.inspect or (card.id ~= nil and not guide.toldkey) then
         guide.toldkey = true
-        content.key = "Click, or press "..string.upper(string.char(config.key)).." for the whole page."
+        key = "Click my face or press "..keyname.." for more."
     end
-    guide.card:Present(content, guide.facts, CraftingOpen())
+    guide.card:Present(require("guide/page").Beats(guide.db, card, guide.save.seen, news, key), guide.brain.ends - G.GetTime())
     if card.announce then
         SendModRPCToServer(MOD_RPC[NS]["Share"], card.id)
     end
@@ -193,7 +182,9 @@ end
 local function Tick(player)
     if guide == nil or not guide.loaded or not player:IsValid() or player.HUD == nil then return end
     guide.card:Avoid(CraftingOpen())
-    if player:HasTag("scouting") or player.HUD:HasInputFocus() then return end -- never over the spyglass or a menu
+    if player:HasTag("scouting") then guide.card:Hide() return end -- never over the spyglass
+    guide.card:Show()
+    if player.HUD:HasInputFocus() then return end
     local now = G.GetTime()
     local ghost = player:HasTag("playerghost")
     local sights = Sights(player)
@@ -217,19 +208,8 @@ local function StartGuide(player)
         RequestPearl = function() SendModRPCToServer(MOD_RPC[NS]["Pearl"]) end,
     }
     guide.brain = Brain.New(guide.db, save, { pace = config.pace })
-    guide.card = player.HUD:AddChild(require("widgets/guidecard")(function() OpenBook() end, config.side))
+    guide.card = player.HUD:AddChild(require("widgets/guidecard")(function() OpenBook() end, config.side, "The little book ("..keyname..")"))
     Load(guide)
-
-    local ImageButton = require "widgets/imagebutton"
-    local b = player.HUD:AddChild(ImageButton("images/guide_ui.xml", "icon_book.tex"))
-    b:SetVAnchor(G.ANCHOR_TOP)
-    b:SetHAnchor(config.side == "right" and G.ANCHOR_RIGHT or G.ANCHOR_LEFT)
-    b:SetScaleMode(G.SCALEMODE_PROPORTIONAL)
-    b:SetPosition(config.side == "right" and -260 or 48, -48)
-    b:ForceImageSize(54, 54)
-    b:SetHoverText("The little book ("..string.upper(string.char(config.key))..")", { offset_y = -40 })
-    b:SetOnClick(function() OpenBook() end)
-    guide.button = b
 
     player:ListenForEvent("attacked", function()
         guide.hits = guide.hits + 1

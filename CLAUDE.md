@@ -99,8 +99,7 @@ DontStarveMod/                # MOD 1: Lookout Towers + Guide
 ├── guide_main.lua            # connects the guide to the running game
 ├── scripts/guide/            # tips, book, FAQ (see its README.md)
 ├── scripts/{prefabs,screens,widgets,components}/
-├── images/                   # built from art/
-├── art/, tests/, docs/       # not shipped
+├── tests/, docs/             # not shipped (the guide uses only the game's own pictures)
 └── surajs-challenge/         # MOD 2: boxes, events, bosses, D&D master
     ├── modinfo.lua, modmain.lua
     └── scripts/surajs/       # director + event data

@@ -1,10 +1,5 @@
 -- Second helping: everything else you're likely to see, hold or build.
-return function(E)
-local function T(id, name, cat, quip, good, bad, tip, extra) -- shorthand for plain entries
-  local t = extra or {}
-  t.name, t.cat, t.quip, t.good, t.bad, t.tip = name, cat, quip, good, bad, tip
-  E(id)(t)
-end
+return function(E, T)
 
 -- Materials ------------------------------------------------------------------
 T("rope", nil, "nature", "Three bits of grass holding hands.", "In almost every good recipe: spear, Log Suit, tent, drying rack.", "Eats your grass supply faster than you'd believe.", "3 grass each. Keep 6 ready at base.", { see_also = {"grass", "armorwood"} })

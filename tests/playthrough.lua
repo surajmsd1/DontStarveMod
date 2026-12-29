@@ -61,14 +61,14 @@ local me = E.NewPlayer("Suraj", "wilson"); rawset(_G, "ThePlayer", me)
 E.NewPlayer("Rowan", "willow")
 local log = {}
 local day, second = 1, 0
-local stop, lastid = "portal", nil
-local pagecard = Page.Card
-Page.Card = function(db, id, ...) lastid = id; return pagecard(db, id, ...) end
+local stop = "portal"
+local speak, lastcard = Page.Beats, nil
+Page.Beats = function(db, card, ...) lastcard = card; return speak(db, card, ...) end
 local GuideCard = require "widgets/guidecard"
 local present = GuideCard.Present
-GuideCard.Present = function(self, content, ...)
-    table.insert(log, { day = day, at = second, stop = stop, phase = world.state.phase, id = content.musing == nil and lastid or nil, title = content.title, musing = content.musing, quip = content.quip, good = content.good, bad = content.bad, tip = content.tip, lead = content.lead, inspect = content.inspect or nil })
-    return present(self, content, ...)
+GuideCard.Present = function(self, beats, time, ...)
+    table.insert(log, { day = day, at = second, stop = stop, phase = world.state.phase, id = lastcard.id, musing = lastcard.musing, beats = beats, time = time })
+    return present(self, beats, time, ...)
 end
 for _, fn in ipairs(env.playerpostinits) do fn(me) end
 me:PushEvent("playeractivated")

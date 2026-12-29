@@ -2,7 +2,7 @@
 -- The boxes, events and D&D master moved to their own mod: see surajs-challenge/
 
 -- Version - UPDATE THIS ON EVERY CHANGE
-local MOD_VERSION = "DEV-5.0.0"
+local MOD_VERSION = "DEV-5.1.0"
 
 -- Safer logging function with verbose mode
 local VERBOSE = true

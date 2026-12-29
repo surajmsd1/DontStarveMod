@@ -60,6 +60,9 @@ for _, id in ipairs(db.order) do
         end
     end
 end
+for id, prefab in pairs(db.pictures) do
+    if G.scrapbook[prefab] == nil then Err(id, "no picture of "..prefab) end
+end
 -- how much of what you can see and carry has a hand-written note
 local cov, all = {}, {}
 for prefab, d in pairs(G.scrapbook) do

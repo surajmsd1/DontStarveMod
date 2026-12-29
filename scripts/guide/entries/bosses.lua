@@ -3,7 +3,7 @@
 --   normal quip/good/bad/tip/more = shown once met, or when the reader asks to be told
 return function(E)
 local function B(id) return function(t)
-  t.cat = "boss"; t.party = true; t.pri = t.pri or 98; t.secret = true; t.sketch = t.sketch or id
+  t.cat = "boss"; t.party = true; t.pri = t.pri or 98; t.secret = true;
   E(id)(t)
 end end
 
@@ -142,7 +142,7 @@ B "stalker_atrium" { name = "Ancient Fuelweaver", order = 17, when_met = "Endgam
   bad  = "16,000 health, a shield, bone cages and minions that heal him.",
   tip  = "Break his shield by killing his shadow hands. Kill the little woven ones before they reach him. Jump the bone rings.", see_also = {"atrium", "suspiciousmarble"} }
 
-B "alterguardian" { name = "Celestial Champion", order = 18, sketch = "alterguardian", see = {"alterguardian_phase1", "alterguardian_phase2", "alterguardian_phase3"}, when_met = "Endgame",
+B "alterguardian" { name = "Celestial Champion", order = 18, see = {"alterguardian_phase1", "alterguardian_phase2", "alterguardian_phase3"}, when_met = "Endgame",
   rumour = { name = "The Moon's Answer", quip = "She has been listening. Now she'd like to reply.", when = "After three altars and a storm.", prep = "Your best team, 3 armours each, 20 healing foods each.", hint = "It dies three times. Save something for each." },
   quip = "Well, well. You actually got here. I'd clap, but I'd hate to startle it.",
   good = "The Enlightened Crown, and the moon changes the world for ever.",
@@ -155,4 +155,43 @@ B "warg" { name = "Varg", order = 19, when_met = "Any time",
   good = "Lots of monster meat and hound's teeth.", bad = "1800 health, 50 damage, and it howls up fresh hounds every few seconds.",
   tip  = "Kill it, not the hounds: they never run out. Or run to beefalo.", see_also = {"koalefant", "hound"} }
 
+-- Late ones: giants the moon got its hands on, and two old things from below
+B "mutateddeerclops" { order = 20, when_met = "Endgame, winter",
+  rumour = { name = "The One-Eyed Winter Thing, Again", quip = "You killed it. You left the body lying there. Oh, you didn't.", when = "In winter, once the sky has been torn open and the body of the first one is left where it fell.",
+    prep = "Armour against the strange new kind of hurt, warm clothes, and someone to share the blame.", hint = "The light finds the body. Burn it at once, or stay for the second round." },
+  quip = "It got back up. With ice in its eye socket. I'm honestly impressed.",
+  good = "Pure Brilliance, and the filled cage that makes a machine against summer.",
+  bad  = "6000 health, 75 damage plus 30 that ordinary armour ignores, and lances of ice from the ground.",
+  tip  = "Keep moving sideways when it stabs the ground. Break its rhythm with heavy hits: it staggers for 6 seconds, and that's your turn.", see_also = {"deerclops", "lunarrift", "deerclopsward"} }
+
+B "mutatedbearger" { order = 21, when_met = "Endgame, autumn",
+  rumour = { name = "The Sleepless Appetite, Again", quip = "It ate something bright. It should have looked first.", when = "In autumn, once the sky has been torn open and the body of the first one is left where it fell.",
+    prep = "Bright or dark armour, your best weapon, open ground.", hint = "It swings twice, then does something you haven't seen before. Wait for that." },
+  quip = "Now he's hungry AND glowing.",
+  good = "His fur and a filled cage make a pack that keeps cooked food fresh.",
+  bad  = "8000 health, 87 damage plus 30 that ordinary armour ignores, and he turns round much faster than he used to.",
+  tip  = "Count the swipes, step in behind him after the last. He staggers for 6 seconds when he overreaches: unload then.", see_also = {"bearger", "lunarrift", "beargerfur_sack"} }
+
+B "mutatedwarg" { order = 22, when_met = "Endgame",
+  rumour = { name = "The End of the Trail, Again", quip = "Follow the glow. No, don't.", when = "Once the sky has been torn open and the body of the pack's mother is left where it fell.",
+    prep = "Warm clothes, bright or dark armour, a fast weapon.", hint = "It breathes. Don't be in front when it does." },
+  quip = "Who let the dog... back?",
+  good = "Pure Brilliance, and the filled cage for a gun that shoots teeth.",
+  bad  = "3000 health, 50 damage plus 30 that ordinary armour ignores, and a breath of cold fire.",
+  tip  = "Circle to its side when the head goes down: the fire comes out of the front only, about every 8 seconds.", see_also = {"warg", "lunarrift", "houndstooth_blowpipe"} }
+
+B "worm_boss" { order = 23, when_met = "Later on, underground",
+  rumour = { name = "The Deep Rumble", quip = "That's not an earthquake. Earthquakes don't lick their lips.", when = "In the caves, some weeks into a world.",
+    prep = "Armour, a good weapon, and room to run. A pillar won't save you.", hint = "It's long. Only fight the bits that are standing still." },
+  quip = "It has a front. It has a back. Both of them are hungry.",
+  good = "It coughs up everything it ever swallowed: tools, gems, somebody's hat.",
+  bad  = "5000 health, and it swallows people whole. You come out the other end. Changed.",
+  tip  = "Don't touch it while it moves: the spines hurt. Hit head or tail when it stops, and get off the ground it's about to burst out of.", see_also = {"worm", "caves"} }
+
+B "toadstool_dark" { order = 24, when_met = "Any time, underground",
+  rumour = { name = "What Sleeps Under the Other Cap", quip = "This one had a bad dream. About you.", when = "When something small and very ill bursts beside the sleeping cap, and somebody chops it that same day.", prep = "The best armour there is, six friends, a whole day.", hint = "Do the ordinary one twice first. Then ask yourself why." },
+  quip = "Oh, you woke the OTHER one. How marvellous.",
+  good = "Bragging rights nobody can take from you, and a better loot table.",
+  bad  = "Almost 100,000 health, and its caps grow faster than you can chop.",
+  tip  = "Two people chop, nobody else touches an axe. Weather staffs and catapults do the rest.", see_also = {"toadstool", "mushroomsprouts"} }
 end

@@ -2,7 +2,7 @@
 local DB = {}
 DB.__index = DB
 
-local FILES = { "survival", "nature", "creatures", "food", "gear", "places", "bosses", "characters", "handbook", "more" }
+local FILES = { "survival", "nature", "creatures", "food", "gear", "places", "bosses", "characters", "handbook", "more", "kitchen", "wardrobe", "workshop", "wilds", "festivals" }
 
 DB.CATEGORIES = { -- order shown in the book
     { id = "basics",    name = "Staying alive" },
@@ -38,10 +38,25 @@ function DB.New(names)
             if t.when ~= nil then table.insert(self.conditions, id) end
         end
     end
-    for _, file in ipairs(FILES) do require("guide/entries/"..file)(E) end
+    -- shorthand for entries that are only the four lines
+    local function T(id, name, cat, quip, good, bad, tip, extra)
+        local t = extra or {}
+        t.name, t.cat = t.name or name, t.cat or cat
+        t.quip, t.good, t.bad, t.tip = quip, good, bad, tip
+        E(id)(t)
+    end
+    for _, file in ipairs(FILES) do require("guide/entries/"..file)(E, T) end
+    for id, prefabs in pairs(require("guide/entries/variants")) do -- cooked, taller, golden: same page as the original
+        for _, prefab in ipairs(prefabs) do
+            assert(self.byprefab[prefab] == nil, "guide: "..prefab.." belongs to both "..id.." and "..tostring(self.byprefab[prefab]))
+            self.byprefab[prefab] = id
+            table.insert(self.entries[id].see, prefab)
+        end
+    end
     self.faq = require("guide/entries/faq")
     self.musings = require("guide/entries/musings")
     self.lines = require("guide/entries/lines")
+    self.pictures = require("guide/entries/pictures")
     return self
 end
 
@@ -58,6 +73,16 @@ function DB:IdFor(prefab, facts)
         id = self.byprefab[prefab]
     end
     return id or nil
+end
+
+-- What to put in the photograph of a page, chapter or FAQ section: { avatar= } or { prefabs= }, or nil.
+function DB:Picture(id)
+    local p, e = self.pictures[id], self.entries[id]
+    if p ~= nil then return { prefabs = { p } } end
+    if e == nil then return nil end
+    local who = string.match(id, "^char_(.+)")
+    if who ~= nil then return { avatar = who } end
+    return #e.see > 0 and { prefabs = e.see } or nil
 end
 
 function DB:RealTitle(id)
