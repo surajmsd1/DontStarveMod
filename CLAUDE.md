@@ -92,30 +92,21 @@ docs/
 ## Code Organization
 
 ### Current Structure
+Two mods live in this repo. `sync-to-dst.sh` copies both into the game.
 ```
-DontStarveMod/
-├── modinfo.lua          # Version, metadata
-├── modmain.lua          # Entry point + ALL event logic (temporary)
-├── scripts/
-│   └── prefabs/
-│       ├── mysterybox.lua
-│       ├── cursedbox.lua
-│       └── goldenbox.lua
-└── docs/                # Knowledge base (NEW)
+DontStarveMod/                # MOD 1: Lookout Towers + Guide
+├── modinfo.lua, modmain.lua  # towers, scout mode, teleport
+├── guide_main.lua            # connects the guide to the running game
+├── scripts/guide/            # tips, book, FAQ (see its README.md)
+├── scripts/{prefabs,screens,widgets,components}/
+├── images/                   # built from art/
+├── art/, tests/, docs/       # not shipped
+└── surajs-challenge/         # MOD 2: boxes, events, bosses, D&D master
+    ├── modinfo.lua, modmain.lua
+    └── scripts/surajs/       # director + event data
 ```
-
-### Target Structure (Future)
-```
-DontStarveMod/
-├── modinfo.lua
-├── modmain.lua          # Slim entry (~100 lines)
-├── scripts/
-│   ├── core/            # Shared utilities
-│   ├── events/          # Event definitions (data-driven)
-│   ├── systems/         # Quest tracker, progression
-│   └── prefabs/         # Entities
-└── docs/                # Knowledge base
-```
+`require` names are shared by all mods, so each mod keeps its own folder name (`guide/`, `surajs/`).
+The box and event console commands below belong to Suraj's Challenge.
 
 ## Testing Strategy
 
@@ -142,13 +133,13 @@ c_spawn("mysterybox")
 c_spawn("cursedbox")
 c_spawn("goldenbox")
 
--- Check event system
-print(MysteryBoxEventManager and "OK" or "NIL")
-print("Events: " .. MysteryBoxEventManager:GetEventCount())
+-- Event system (Suraj's Challenge)
+print(SurajsChallenge:GetEventCount())
+SurajsChallenge:TriggerEvent("miniboss_warning", ThePlayer)
+SurajsChallenge:TriggerBoxEvent("cursed", ThePlayer)
 
--- Force trigger
-MysteryBoxEventManager:OnDayStart()
-MysteryBoxEventManager:TriggerBoxEvent("cursed", ThePlayer)
+-- Guide: forget every tip you've seen
+GuideReset()
 
 -- Time control
 c_skip(480)  -- Skip 1 day
