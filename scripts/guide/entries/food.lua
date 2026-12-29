@@ -1,6 +1,6 @@
 return function(E)
 
-E "crockpot" { name = "Crock Pot", cat = "food", see = {"cookpot"}, pri = 66, party = true,
+E "crockpot" { name = "Crock Pot", cat = "food", see = {"cookpot"}, pri = 66, 
   quip = "A pot. Four ingredients. Endless ways to disappoint yourself.",
   good = "Turns scraps into real meals. One morsel and three berries become 62.5 hunger.",
   bad  = "Two monster meats, or too much junk, and you get something that hurts to eat.",

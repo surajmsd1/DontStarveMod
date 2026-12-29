@@ -1,7 +1,7 @@
 -- Things that happen TO you. `when(s)` reads the snapshot built by the game (see brain.lua).
 return function(E)
 
-E "welcome" { cat = "basics", pri = 99, when = function(s) return s.t > 3 and s.day <= 2 end, title = "Say, pal...",
+E "welcome" { cat = "basics", pri = 99, when = function(s) return s.day <= 2 end, title = "Say, pal...",
   quip = "...you don't look so good. Night is coming. You should find something to eat before it finds you.",
   good = "I'll whisper things as you go. Press [G] any time to open my little book.",
   bad  = "You've got about 8 minutes of day one, and the dark at the end of it kills.",
@@ -20,7 +20,7 @@ E "dark" { cat = "basics", pri = 100, title = "LIGHT. NOW.", when = function(s) 
   good = "You have about 5 seconds, and a torch takes one.", bad = "She hits for 100 every few seconds.",
   tip = "Torch: 2 grass, 2 twigs. Craft it this instant. Or run to any fire.", see_also = {"charlie", "torch"} }
 
-E "charlie" { cat = "basics", pri = 97, secret = true, title = "You've met Charlie", when = function(s) return s.hitbydark end, party = true,
+E "charlie" { cat = "basics", pri = 97, secret = true, title = "You've met Charlie", when = function(s) return s.hitbydark end, 
   quip = "We used to work together. She's changed.",
   good = "Any light stops her, even a firefly. She only exists where it's completely dark.",
   bad  = "100 damage and 20 sanity a hit. Two hits finish nearly everyone.",
@@ -71,35 +71,35 @@ E "autumn" { cat = "basics", pri = 58, when = function(s) return s.season == "au
   quip = "The gentle season. Enjoy it. It's how I get people to stay.",
   good = "20 mild days: everything grows and nothing freezes.", bad = "It ends on day 21, and hounds come from about day 5.",
   tip = "By day 21 you want: base with fire pit, crock pot, 2 drying racks, armour, Winter Hat and Thermal Stone.", see_also = {"faq_now", "winter"} }
-E "winterwarn" { cat = "basics", pri = 85, party = true, title = "Winter is close", when = function(s) return s.season == "autumn" and s.daysleft <= 5 and s.day > 8 end,
+E "winterwarn" { cat = "basics", pri = 85, title = "Winter is close", when = function(s) return s.season == "autumn" and s.daysleft <= 5 and s.day > 8 end,
   quip = "Smell that? Snow. And under it, something bigger.",
   good = "You have about 5 days, enough to be ready.", bad = "Berries, grass, carrots and ponds all stop. Nights get long.",
   tip = "Fill a chest with 40 grass and 40 twigs. Dry 10 meat. Make 2 Thermal Stones and a Winter Hat for each of you.", see_also = {"heatrock", "winterhat", "meatrack"} }
-E "winter" { cat = "basics", pri = 88, party = true, title = "Winter", when = function(s) return s.season == "winter" end,
+E "winter" { cat = "basics", pri = 88, title = "Winter", when = function(s) return s.season == "winter" end,
   quip = "The quiet season. It muffles the screaming.",
   good = "Koalefants are warm, MacTusk is out with his tusks, and there's no rot outside.", bad = "You freeze in minutes without warm gear, days are short, plants stop growing.",
   tip = "Go out in short loops with a hot Thermal Stone. Eat meat and jerky. Around day 30 you'll hear something heavy: leave your base.",
   see_also = {"heatrock", "deerclops", "walrus"} }
-E "spring" { cat = "basics", pri = 88, party = true, title = "Spring", when = function(s) return s.season == "spring" end,
+E "spring" { cat = "basics", pri = 88, title = "Spring", when = function(s) return s.season == "spring" end,
   quip = "Everything's in love and it's raining frogs.", good = "Everything grows fast: best farming of the year.",
   bad = "Near-constant rain, lightning, angry bees and angry beefalo.",
   tip = "Umbrella or rain hat, Lightning Rod by the base, stay away from red-bottomed beefalo. Cook with ice instead of honey.", see_also = {"umbrella", "lightning_rod", "farming"} }
-E "summer" { cat = "basics", pri = 88, party = true, title = "Summer", when = function(s) return s.season == "summer" end,
+E "summer" { cat = "basics", pri = 88, title = "Summer", when = function(s) return s.season == "summer" end,
   quip = "Lovely weather for spontaneous combustion.", good = "Long days. Cactus blooms. Dragon fruit thrives.",
   bad = "You overheat, and things in your base catch fire by themselves.",
   tip = "Ice Flingomatic at base, a chilled Thermal Stone in the bag, umbrella out. Or spend the whole season in the caves.", see_also = {"firesuppressor", "coldfire", "caves", "antlion"} }
 
-E "hounds" { cat = "basics", pri = 99, party = true, title = "Growling in the distance", when = function(s) return s.houndwarning end,
+E "hounds" { cat = "basics", pri = 99, title = "Growling in the distance", when = function(s) return s.houndwarning end,
   quip = "Do you hear that? I ordered dogs.",
   good = "You've got up to 2 minutes to get ready. Beefalo and pigs will gladly help.", bad = "They hunt each of you, and there'll be more of them next time.",
   tip = "Armour on, healing ready. Stand among beefalo or behind tooth traps, fight one at a time: step back from the lunge, hit twice.", see_also = {"hound", "trap_teeth", "beefalo"} }
 
-E "wormattack" { cat = "basics", pri = 99, party = true, secret = true, title = "Something is digging", when = function(s) return s.wormwarning end,
+E "wormattack" { cat = "basics", pri = 99, secret = true, title = "Something is digging", when = function(s) return s.wormwarning end,
   quip = "That isn't your stomach. It's somebody else's.",
   good = "Up to 2 minutes' warning, the same as hounds upstairs.", bad = "Long, hungry, 900 health, and it comes out of the floor.",
   tip = "Armour on, stand in the light, keep moving. When it bursts out, step back, let it miss, hit it while it's stretched out.", see_also = {"worm", "kiting"} }
 
-E "fullmoon" { cat = "basics", pri = 84, party = true, title = "Full moon", when = function(s) return s.fullmoon and s.phase ~= "day" end,
+E "fullmoon" { cat = "basics", pri = 84, title = "Full moon", when = function(s) return s.fullmoon and s.phase ~= "day" end,
   quip = "Isn't she bright? Pigs think so.", good = "So bright you don't need a light tonight. Glommer's flower opens at his statue.",
   bad = "Pigs don't stay themselves, and broken statues grow restless.", tip = "Keep out of pig villages until sunrise. Mushrooms and statues behave oddly: worth a look, from far away.", see_also = {"glommer", "pigman", "suspiciousmarble"} }
 

@@ -16,7 +16,7 @@ local HUSH_AFTER_HIT = 4
 local MIN_READ = 3         -- a card cut off earlier than this comes back later
 
 Brain.PACE = { -- gap between cards, and between idle remarks
-    all  = { gap = 1.5, musing = 75 },
+    all  = { gap = 1.5, musing = 110 },
     calm = { gap = 12,  musing = 150 },
     rare = { gap = 45,  musing = 300 },
 }

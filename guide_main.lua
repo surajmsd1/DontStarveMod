@@ -244,7 +244,7 @@ end
 
 AddPlayerPostInit(function(player)
     player:ListenForEvent("playeractivated", function(inst)
-        if inst == G.ThePlayer then inst:DoTaskInTime(1, StartGuide) end
+        if inst == G.ThePlayer then inst:DoTaskInTime(3, StartGuide) end
     end)
 end)
 

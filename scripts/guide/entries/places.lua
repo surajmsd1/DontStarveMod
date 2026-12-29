@@ -1,7 +1,7 @@
 return function(E)
 
 -- `tile` entries fire when you stand on that ground. `road` when you step on a path.
-E "road" { name = "The Cobbled Path", cat = "place", see = {}, when = function(s) return s.road and s.t > 40 end, party = true, pri = 78,
+E "road" { name = "The Cobbled Path", cat = "place", see = {}, when = function(s) return s.road and s.t > 40 end, pri = 78,
   quip = "Oh, you found a cobbled path. It might lead to a king. Which way? I know. I'm not saying.",
   good = "Paths link the big places, often a pig village or the Pig King. You also walk faster on them.",
   bad  = "One direction is wrong. It's usually the one you pick.",
@@ -76,16 +76,16 @@ E "wormhole" { cat = "place", party = true, pri = 82, quip = "It looks like a mo
   bad  = "Costs 15 sanity each time. What's on the other side might be hungry too.",
   tip  = "Jump once in daylight with a torch in your bag, then check the map. Two joined worms can cut a day off a journey.", see_also = {"sanity", "tower"} }
 
-E "sickwormhole" { name = "Sick Wormhole", cat = "place", see = {"wormhole_limited_1"}, party = true, pri = 82, quip = "This one isn't feeling well. Don't be sick in it.",
+E "sickwormhole" { name = "Sick Wormhole", cat = "place", see = {"wormhole_limited_1"}, pri = 82, quip = "This one isn't feeling well. Don't be sick in it.",
   good = "Works like any other worm.", bad = "It dies after one use. There is no way back through it.", tip = "Carry what you need to live on the other side." }
 
-E "gravestone" { name = "Graveyard", cat = "place", see = {"gravestone", "mound"}, party = true, pri = 72,
+E "gravestone" { name = "Graveyard", cat = "place", see = {"gravestone", "mound"}, pri = 72,
   quip = "Shh. They're sleeping. Do bring a shovel.",
   good = "Dig the mounds: trinkets the Pig King pays gold for, sometimes gems or an amulet.",
   bad  = "Each grave costs 10 sanity, and now and then somebody sits up.",
   tip  = "Dig 5 in daylight, then eat something soothing.", see_also = {"pigking", "ghost"} }
 
-E "touchstone" { name = "Touch Stone", cat = "place", see = {"resurrectionstone"}, party = true, pri = 85,
+E "touchstone" { name = "Touch Stone", cat = "place", see = {"resurrectionstone"}, pri = 85,
   quip = "Four pig heads on sticks. A warm welcome, technically.",
   good = "Touch it as a ghost and you live again. Remember where it is!",
   bad  = "It works once for each player. Then it's just decor.",
@@ -98,13 +98,13 @@ E "cave_entrance" { name = "Sinkhole", cat = "place", see = {"cave_entrance", "c
   tip  = "Not in week one. Return with a lantern, armour, a weapon, food and 10 light bulbs' worth of light.",
   see_also = {"caves", "bat", "lantern"} }
 
-E "maxwellstatue" { name = "Maxwell Statue", cat = "place", see = {"statuemaxwell"}, party = true, pri = 74,
+E "maxwellstatue" { name = "Maxwell Statue", cat = "place", see = {"statuemaxwell"}, pri = 74,
   quip = "Such a handsome fellow. Put the pickaxe down.",
   good = "Marble, if you're a vandal.",
   bad  = "Clockwork soldiers often stand near it. And I'll remember this.",
   tip  = "Look for other statues around it before mining.", see_also = {"chess", "marbletree"} }
 
-E "harpstatue" { name = "Harp Statue", cat = "place", see = {"statueharp"}, party = true, pri = 60, quip = "She used to play. She lost her head over it.",
+E "harpstatue" { name = "Harp Statue", cat = "place", see = {"statueharp"}, pri = 60, quip = "She used to play. She lost her head over it.",
   good = "Marble for a fine suit.", bad = "Nothing. This time I mean it.", tip = "Mine it: 1 pickaxe is plenty.", see_also = {"armormarble"} }
 
 E "suspiciousmarble" { name = "Suspicious Marble", cat = "place", see = {"sculpture_rookbody", "sculpture_bishopbody", "sculpture_knightbody", "sculpture_rooknose", "sculpture_bishophead", "sculpture_knighthead"}, party = true, pri = 80,
@@ -120,7 +120,7 @@ E "shadowchess" { name = "Shadow Pieces", cat = "creature", see = {"shadow_rook"
   bad  = "They get stronger each time one falls. The third form of each is a boss in its own right.",
   tip  = "Kill the Knight first, then the Bishop, and leave the Rook for last. Bring 2 sets of armour and Pierogi.", see_also = {"suspiciousmarble", "perogies"} }
 
-E "stagehand" { cat = "place", see = {"stagehand", "endtable"}, party = true, pri = 72, quip = "It's just a table. Tables don't move. Look away for a second.",
+E "stagehand" { cat = "place", see = {"stagehand", "endtable"}, pri = 72, quip = "It's just a table. Tables don't move. Look away for a second.",
   good = "Hammer it many, many times and it gives you the End Table blueprint.", bad = "It walks at night, following any light.",
   tip  = "Harmless. Creepy, but harmless." }
 
@@ -199,7 +199,7 @@ E "boat" { name = "Going to Sea", cat = "place", see = {"boat", "boat_item", "se
            {"Where to?", "Most first trips are for the Lunar Island: a big circle of pale land somewhere offshore. Pearl's little island is another: listen for grumbling."} },
   see_also = {"moonisland", "pearl", "saltstack"} }
 
-E "saltstack" { name = "Salt Formation", cat = "place", see = {"saltstack", "saltrock"}, party = true, pri = 70, quip = "Lick it. That one's actually fine.",
+E "saltstack" { name = "Salt Formation", cat = "place", see = {"saltstack", "saltrock"}, pri = 70, quip = "Lick it. That one's actually fine.",
   good = "10 salt, a blue gem and a cut stone make a Salt Box, where raw food lasts four times as long.", bad = "Cookie Cutters live here. They eat boats.", tip = "Moor, mine quickly, leave.", see_also = {"icebox", "cookiecutter"} }
 
 E "cookiecutter" { name = "Cookie Cutter", cat = "creature", pri = 85, quip = "Cute teeth. In your floor.",

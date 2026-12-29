@@ -156,7 +156,7 @@ E "blue_mushroom" { name = "Blue Cap", see = {"blue_mushroom", "blue_cap", "blue
     {"Where", "Swamps and forests on the surface. In caves there are whole forests of them."},
   }, see_also = {"green_mushroom", "healing", "sanity"} }
 
-E "reeds" { see = {"reeds", "cutreeds"}, party = true,
+E "reeds" { see = {"reeds", "cutreeds"}, 
   quip = "Reeds! Take every single one. I'm not joking. For once.",
   good = "4 reeds make Papyrus, for healing poultices, the Birdcage and every book. You'll want them all mid-game.",
   bad  = "You cannot dig them up and replant them. They grow in the swamp, where things live.",

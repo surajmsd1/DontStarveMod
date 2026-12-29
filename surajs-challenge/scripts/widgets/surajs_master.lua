@@ -6,7 +6,7 @@
 --
 -- Spawn pattern in modmain.lua (server triggers, all clients render):
 --   Server: SendModRPCToClient(...) with {speaker, text, duration}
---   Client RPC handler calls player._dnd_widget:Speak(speaker, text)
+--   Client RPC handler calls player._surajs_master:Speak(speaker, text)
 --
 -- Lines wait their turn: a new one never cuts off the one being read.
 
@@ -40,7 +40,7 @@ local SurajsMaster = Class(Widget, function(self, owner)
     self:SetPosition(20, 150)  -- everything below is laid out rightwards from here
 
     -- Container for the whole popup so we can fade/tween it as one unit.
-    self.root = self:AddChild(Widget("dnd_root"))
+    self.root = self:AddChild(Widget("root"))
     self.root:Hide()
 
     -- Bubble background (dark parchment vibe with warm border)
@@ -83,7 +83,6 @@ local SurajsMaster = Class(Widget, function(self, owner)
     -- Internal state
     self._queue = {}
     self._busy = false
-    self._speak_task = nil
     self._fade_task = nil
     self._char_task = nil
 end)
@@ -103,7 +102,6 @@ end
 
 -- Cancel any pending tasks so a new line doesn't fight an old one.
 function SurajsMaster:CancelPending()
-    if self._speak_task then self._speak_task:Cancel(); self._speak_task = nil end
     if self._fade_task then self._fade_task:Cancel(); self._fade_task = nil end
     if self._char_task then self._char_task:Cancel(); self._char_task = nil end
 end

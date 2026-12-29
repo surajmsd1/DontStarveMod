@@ -26,13 +26,13 @@ for i = 1, #letters do
 end
 
 configuration_options = {
-    { name = "guide_enabled", label = "Tips", hover = "The narrator's pop-ups and his book", default = true, client = true,
+    { name = "guide_enabled", label = "Tips", hover = "The narrator's pop-ups and his book", default = true,
       options = { { description = "On", data = true }, { description = "Off", data = false } } },
-    { name = "guide_pace", label = "How chatty", hover = "How long he waits between tips. Warnings always come at once.", default = "all", client = true,
+    { name = "guide_pace", label = "How chatty", hover = "How long he waits between tips. Warnings always come at once.", default = "all",
       options = { { description = "Everything", data = "all", hover = "One after another" }, { description = "Calm", data = "calm", hover = "A breather between tips" }, { description = "Rare", data = "rare", hover = "Less than one a minute" } } },
-    { name = "guide_key", label = "Book key", hover = "Opens the book, or the page of the tip on screen", default = 103, client = true, options = keys },
-    { name = "guide_side", label = "Tips appear", default = "left", client = true,
+    { name = "guide_key", label = "Book key", hover = "Opens the book, or the page of the tip on screen", default = 103, options = keys },
+    { name = "guide_side", label = "Tips appear", default = "left",
       options = { { description = "Top left", data = "left" }, { description = "Top right", data = "right" } } },
-    { name = "guide_remember", label = "Remember what I've seen", hover = "Off: every tip comes again each time you join", default = true, client = true,
+    { name = "guide_remember", label = "Remember what I've seen", hover = "Off: every tip comes again each time you join", default = true,
       options = { { description = "Yes", data = true }, { description = "No", data = false } } },
 }

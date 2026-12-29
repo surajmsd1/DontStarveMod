@@ -63,7 +63,7 @@ E "spider" { cat = "creature", see = {"spider"}, pri = 86,
     {"Save the glands", "1 gland, 2 ash and 1 rock make a Healing Salve worth 20 health."},
   }, see_also = {"spiderden", "healingsalve", "kiting"} }
 
-E "spiderden" { name = "Spider Den", cat = "place", see = {"spiderden", "spiderden_2", "spiderden_3"}, pri = 80, party = true,
+E "spiderden" { name = "Spider Den", cat = "place", see = {"spiderden", "spiderden_2", "spiderden_3"}, pri = 80, 
   quip = "A lovely nursery. It gets bigger. It gets much, much bigger.",
   good = "A steady supply of silk, meat and healing glands, if you visit on your own terms.",
   bad  = "Dens grow with time. Leave one long enough and something comes out that isn't small.",
@@ -135,7 +135,7 @@ E "werepig" { name = "Werepig", cat = "creature", see = {"werepig"}, pri = 92, s
   tip  = "Throw food on the floor: it stops to eat. Then leave, or hit it while it chews. It turns back by morning.",
   see_also = {"pigman"} }
 
-E "pighouse" { name = "Pig House", cat = "place", see = {"pighouse", "pigskin"}, party = true, pri = 70,
+E "pighouse" { name = "Pig House", cat = "place", see = {"pighouse", "pigskin"}, pri = 70,
   quip = "Real estate! The neighbours smell, but so do you.",
   good = "A pig village is a safe base spot for most people: guards by day, and they keep monsters busy.",
   bad  = "Pigs eat your vegetables, and a full moon makes them terrible neighbours. Webber and Wurt aren't welcome.",
@@ -158,7 +158,7 @@ E "tentacle" { cat = "creature", see = {"tentacle"}, pri = 95, secret = true,
     {"Let others do it", "Tentacles hit everything. Lead spiders or merms through and collect what's left in the morning."},
   }, see_also = {"swamp", "tentaclespike"} }
 
-E "beefalo" { cat = "creature", see = {"beefalo", "babybeefalo"}, party = true, pri = 72,
+E "beefalo" { cat = "creature", see = {"beefalo", "babybeefalo"}, pri = 72,
   quip = "Big, woolly, and gentle. Until its backside turns red.",
   good = "Endless manure for farms, wool from a razor at night, and a living wall when hounds come.",
   bad  = "1000 health. Hit one and the herd answers. In mating season (red behinds) they attack anyone near.",
@@ -231,7 +231,7 @@ E "icehound" { name = "Blue Hound", cat = "creature", pri = 93,
   bad  = "Its death freezes anyone standing close, while its friends keep biting.",
   tip  = "Kill it, then step away at once.", see_also = {"hound"} }
 
-E "houndmound" { name = "Hound Mound", cat = "place", see = {"houndmound"}, pri = 85, party = true,
+E "houndmound" { name = "Hound Mound", cat = "place", see = {"houndmound"}, pri = 85, 
   quip = "Kennels! They don't close.",
   good = "Bones and teeth lie all around it.",
   bad  = "It keeps making hounds as long as it stands. There are usually several mounds.",
@@ -242,7 +242,7 @@ E "penguin" { name = "Pengull", cat = "creature", quip = "Formal wear. At last, 
   bad  = "Touch one and the entire colony comes. They dress nicely and fight dirty.",
   tip  = "Pick up the eggs at the edge and keep walking.", see_also = {"winter"} }
 
-E "walrus" { name = "MacTusk", cat = "creature", see = {"walrus", "little_walrus", "walrus_camp"}, pri = 90, party = true,
+E "walrus" { name = "MacTusk", cat = "creature", see = {"walrus", "little_walrus", "walrus_camp"}, pri = 90, 
   quip = "The hunter, his boy and his dogs. You're the picnic.",
   good = "Can drop a Walrus Tusk for the Walking Cane (25% faster, forever) and a hat with superb sanity.",
   bad  = "He shoots darts for 33 from a distance and runs away when you come close.",
@@ -261,7 +261,7 @@ E "ghost" { cat = "creature", pri = 89, quip = "Awkward. You two haven't met pro
   bad  = "Hurts whenever it's near, and being near drains sanity too.",
   tip  = "Walk away. It gives up. It's not worth a fight.", see_also = {"gravestone"} }
 
-E "bunnyman" { name = "Bunnyman", cat = "creature", see = {"bunnyman", "rabbithouse"}, pri = 80, party = true,
+E "bunnyman" { name = "Bunnyman", cat = "creature", see = {"bunnyman", "rabbithouse"}, pri = 80, 
   quip = "He's lovely. He's a vegetarian. Empty your pockets. Now.",
   good = "Give him a carrot and he fights for you: 200 health, 40 damage. Great cave neighbours.",
   bad  = "If you carry any meat at all, he attacks on sight.",
@@ -352,7 +352,7 @@ E "fruitdragon" { name = "Saladmander", cat = "creature", quip = "A dragon you c
   bad  = "900 health, and when ripe it breathes a little fire.",
   tip  = "Fight one that isn't glowing yet.", see_also = {"moonisland"} }
 
-E "chess" { name = "Clockwork Chessmen", cat = "creature", see = {"knight", "bishop", "rook"}, pri = 91, party = true,
+E "chess" { name = "Clockwork Chessmen", cat = "creature", see = {"knight", "bishop", "rook"}, pri = 91, 
   quip = "My old set. They still play. They still cheat.",
   good = "Each drops gears: 1 for an Icebox, 2 for the machine that stops summer fires.",
   bad  = "900 health apiece. Bishops shoot for 40, rooks charge through walls. They guard good things.",
