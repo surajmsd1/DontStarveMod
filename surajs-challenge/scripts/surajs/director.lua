@@ -1,0 +1,575 @@
+-- Suraj's Challenge: the director
+-- Picks and runs events. Plain game environment (loaded with require), no GLOBAL.
+
+local EventTypes = require "surajs/event_types"
+local EventData = require "surajs/event_data"
+local BossEvents = require "surajs/boss_events"
+
+local EVENT_CATEGORY = EventTypes.CATEGORY
+local EVENT_RARITY = EventTypes.RARITY
+local EVENT_TRIGGER = EventTypes.TRIGGER
+local SIMPLE_EVENTS = EventData.SIMPLE_EVENTS
+local TIMED_EVENTS = EventData.TIMED_EVENTS
+local WAVE_EVENTS = EventData.WAVE_EVENTS
+local SPECIAL_EVENTS = EventData.SPECIAL_EVENTS
+
+local VERBOSE = false
+local function Log(msg) print("[Suraj's Challenge] " .. tostring(msg)) end
+local function LogVerbose(msg) if VERBOSE then Log(msg) end end
+
+local function CreateEventManager(world)
+    local mgr = {
+        world = world,
+        events = {},
+        eventsByTrigger = {},
+        eventsByCategory = {},
+        lastDayProcessed = -1,
+        lastWeekProcessed = 0,
+        currentStreak = 0,
+        lastActivationDay = -1,
+    }
+
+    -- Initialize groups
+    for _, trigger in pairs(EVENT_TRIGGER) do
+        mgr.eventsByTrigger[trigger] = {}
+    end
+    for _, category in pairs(EVENT_CATEGORY) do
+        mgr.eventsByCategory[category] = {}
+    end
+
+    function mgr:RegisterEvent(event)
+        if not event.id then return false end
+        self.events[event.id] = event
+        if event.trigger and self.eventsByTrigger[event.trigger] then
+            table.insert(self.eventsByTrigger[event.trigger], event)
+        end
+        if event.category and self.eventsByCategory[event.category] then
+            table.insert(self.eventsByCategory[event.category], event)
+        end
+        LogVerbose("Registered event: " .. event.id .. " (category: " .. tostring(event.category) .. ", trigger: " .. tostring(event.trigger) .. ")")
+        return true
+    end
+
+    function mgr:RemoveEvent(id)
+        local event = self.events[id]
+        if not event then return end
+        self.events[id] = nil
+        for _, groups in ipairs({self.eventsByTrigger, self.eventsByCategory}) do
+            for _, list in pairs(groups) do
+                for i = #list, 1, -1 do
+                    if list[i] == event then table.remove(list, i) end
+                end
+            end
+        end
+    end
+
+    function mgr:GetCurrentDay()
+        if self.world and self.world.state then
+            return self.world.state.cycles or 0
+        end
+        return 0
+    end
+
+    function mgr:GetCurrentWeek()
+        return math.floor(self:GetCurrentDay() / 7)
+    end
+
+    function mgr:SelectWeightedEvent(eventList)
+        if not eventList or #eventList == 0 then
+            LogVerbose("SelectWeightedEvent: eventList is nil or empty")
+            return nil
+        end
+        LogVerbose("SelectWeightedEvent: choosing from " .. #eventList .. " events")
+        local totalWeight = 0
+        for _, event in ipairs(eventList) do
+            local rarity = event.rarity or EVENT_RARITY.COMMON
+            totalWeight = totalWeight + rarity.weight
+        end
+        local roll = math.random() * totalWeight
+        local cumulative = 0
+        for _, event in ipairs(eventList) do
+            local rarity = event.rarity or EVENT_RARITY.COMMON
+            cumulative = cumulative + rarity.weight
+            if roll <= cumulative then
+                LogVerbose("Selected event: " .. event.id)
+                return event
+            end
+        end
+        return eventList[1]
+    end
+
+    function mgr:AnnounceToAll(message)
+        Log(">>> ANNOUNCEMENT: " .. message)
+        if TheNet and TheNet.Announce then
+            LogVerbose("TheNet:Announce called")
+            TheNet:Announce(message)
+        else
+            LogVerbose("WARNING: TheNet or TheNet.Announce is nil!")
+        end
+    end
+
+    function mgr:ExecuteEvent(event, target)
+        if not event then
+            Log("ERROR: ExecuteEvent called with nil event")
+            return false
+        end
+        Log("=== EXECUTING EVENT: " .. event.name .. " ===")
+        LogVerbose("Event ID: " .. event.id)
+        LogVerbose("Event Category: " .. tostring(event.category))
+        LogVerbose("Target: " .. tostring(target))
+
+        local ok, err = pcall(function()
+            local announcement = event.GetAnnouncement and event:GetAnnouncement()
+            if announcement and announcement ~= "" then
+                self:AnnounceToAll(announcement)
+            else
+                LogVerbose("No announcement for this event")
+            end
+            if event.Execute then
+                LogVerbose("Calling event.Execute...")
+                event:Execute(self.world, target)
+                LogVerbose("event.Execute completed")
+            else
+                LogVerbose("WARNING: Event has no Execute function!")
+            end
+        end)
+
+        if not ok then
+            Log("ERROR executing event: " .. tostring(err))
+        else
+            Log("=== EVENT COMPLETE: " .. event.name .. " ===")
+        end
+        return ok
+    end
+
+    function mgr:TriggerRandomEvent(triggerType, target)
+        LogVerbose("TriggerRandomEvent called with trigger: " .. tostring(triggerType))
+        local eventList = self.eventsByTrigger[triggerType]
+        if not eventList or #eventList == 0 then
+            Log("No events for trigger: " .. triggerType)
+            return false
+        end
+        local event = self:SelectWeightedEvent(eventList)
+        if event then
+            return self:ExecuteEvent(event, target)
+        end
+        return false
+    end
+
+    -- Called once at every dawn. lastDayProcessed starts below zero so day 0 counts.
+    function mgr:OnDayStart()
+        local currentDay = self:GetCurrentDay()
+        if currentDay <= self.lastDayProcessed then return end
+        self.lastDayProcessed = currentDay
+        if BossEvents.IsBossActive() then
+            Log("Boss fight in progress, skipping today's event")
+            return
+        end
+        self:TriggerRandomEvent(EVENT_TRIGGER.DAILY, nil)
+
+        local currentWeek = self:GetCurrentWeek()
+        if currentWeek > self.lastWeekProcessed then
+            self.lastWeekProcessed = currentWeek
+            self:TriggerRandomEvent(EVENT_TRIGGER.WEEKLY, nil)
+        end
+    end
+
+    -- For the console: SurajsChallenge:TriggerEvent("miniboss_warning", ThePlayer)
+    function mgr:TriggerEvent(id, target)
+        local event = self.events[id]
+        if not event then Log("No event called " .. tostring(id)) return false end
+        return self:ExecuteEvent(event, target)
+    end
+
+    function mgr:OnSeasonChange(season)
+        Log("Season changed to: " .. season)
+        self:TriggerRandomEvent(EVENT_TRIGGER.SEASONAL, nil)
+    end
+
+    function mgr:TriggerBoxEvent(boxType, target)
+        Log("=== BOX EVENT TRIGGERED ===")
+        Log("Box Type: " .. tostring(boxType))
+        Log("Target Player: " .. tostring(target))
+
+        local eventList = nil
+        if boxType == "cursed" then
+            eventList = {}
+            local challengeEvents = self.eventsByCategory[EVENT_CATEGORY.CHALLENGE] or {}
+            local bossEvents = self.eventsByCategory[EVENT_CATEGORY.BOSS] or {}
+            LogVerbose("Cursed box: " .. #challengeEvents .. " challenge events, " .. #bossEvents .. " boss events")
+            for _, e in ipairs(challengeEvents) do
+                table.insert(eventList, e)
+            end
+            for _, e in ipairs(bossEvents) do
+                table.insert(eventList, e)
+            end
+        elseif boxType == "golden" then
+            eventList = {}
+            local rewardEvents = self.eventsByCategory[EVENT_CATEGORY.REWARD] or {}
+            local socialEvents = self.eventsByCategory[EVENT_CATEGORY.SOCIAL] or {}
+            LogVerbose("Golden box: " .. #rewardEvents .. " reward events, " .. #socialEvents .. " social events")
+            for _, e in ipairs(rewardEvents) do
+                table.insert(eventList, e)
+            end
+            for _, e in ipairs(socialEvents) do
+                table.insert(eventList, e)
+            end
+        else
+            eventList = self.eventsByTrigger[EVENT_TRIGGER.MANUAL]
+            LogVerbose("Normal box: using MANUAL trigger events")
+        end
+
+        if not eventList or #eventList == 0 then
+            Log("ERROR: No events for box type: " .. tostring(boxType))
+            Log("Check that events are registered with correct categories!")
+            return false
+        end
+
+        Log("Found " .. #eventList .. " possible events for " .. tostring(boxType) .. " box")
+        local event = self:SelectWeightedEvent(eventList)
+        if event then
+            return self:ExecuteEvent(event, target)
+        end
+        return false
+    end
+
+    function mgr:GetEventCount()
+        local count = 0
+        for _ in pairs(self.events) do count = count + 1 end
+        return count
+    end
+
+    function mgr:GetCategoryEventCount(category)
+        local list = self.eventsByCategory[category]
+        return list and #list or 0
+    end
+
+    return mgr
+end
+
+-- Helper functions for events
+local function GetRandomPlayer()
+    local players = AllPlayers or {}
+    Log("GetRandomPlayer: AllPlayers has " .. #players .. " players")
+    if #players == 0 then
+        Log("ERROR: No players found in AllPlayers!")
+        return nil
+    end
+    local player = players[math.random(#players)]
+    Log("GetRandomPlayer: Selected " .. tostring(player))
+    return player
+end
+
+local function SpawnNear(prefab, x, z, radius)
+    Log("SpawnNear: " .. tostring(prefab) .. " at (" .. tostring(x) .. ", " .. tostring(z) .. ") radius " .. tostring(radius))
+    local entity = SpawnPrefab(prefab)
+    Log("SpawnPrefab returned: " .. tostring(entity))
+    if entity then
+        local angle = math.random() * 2 * math.pi
+        local dist = math.random() * radius
+        local spawnX = x + math.cos(angle) * dist
+        local spawnZ = z + math.sin(angle) * dist
+        entity.Transform:SetPosition(spawnX, 0, spawnZ)
+        LogVerbose("SUCCESS: Spawned " .. prefab .. " at (" .. spawnX .. ", " .. spawnZ .. ")")
+    else
+        Log("ERROR: Failed to spawn " .. prefab .. " - SpawnPrefab returned nil!")
+    end
+    return entity
+end
+
+-- Spawn with physics velocity (for "item rain" effect)
+local function SpawnWithVelocity(prefab, x, z, velY)
+    LogVerbose("SpawnWithVelocity: " .. prefab)
+    local entity = SpawnPrefab(prefab)
+    if entity then
+        local angle = math.random() * 2 * math.pi
+        local dist = math.random() * 3
+        entity.Transform:SetPosition(x + math.cos(angle) * dist, 3, z + math.sin(angle) * dist)
+        if entity.Physics then
+            entity.Physics:SetVel(math.cos(angle) * 2, velY or 5, math.sin(angle) * 2)
+        end
+        LogVerbose("SUCCESS: Spawned " .. prefab .. " with velocity")
+    else
+        Log("ERROR: Failed to spawn " .. prefab)
+    end
+    return entity
+end
+
+
+-- =============================================================================
+-- GENERIC EVENT EXECUTORS
+-- =============================================================================
+
+-- Execute simple spawn-based event
+local function ExecuteSimpleEvent(data, world, target)
+    Log(">>> ExecuteSimpleEvent: " .. data.name)
+
+    local players = data.all_players and (AllPlayers or {}) or {target or GetRandomPlayer()}
+    Log(">>> Players to process: " .. #players)
+
+    for _, player in ipairs(players) do
+        if player then
+            local x, y, z = player.Transform:GetWorldPosition()
+
+            for _, spawn in ipairs(data.spawns or {}) do
+                local prefab = spawn.prefab
+                -- Handle random pick from list
+                if type(prefab) == "table" and spawn.random_pick then
+                    prefab = prefab[math.random(#prefab)]
+                end
+
+                -- Handle random count range
+                local count = spawn.count
+                if type(count) == "table" then
+                    count = math.random(count[1], count[2])
+                end
+
+                -- Calculate spawn position
+                local spawnX = x + (spawn.offset_x or 0)
+                local spawnZ = z + (spawn.offset_z or 0)
+
+                -- Adjust for distance spawns (like treasure hunt)
+                if spawn.distance then
+                    local angle = math.random() * 2 * math.pi
+                    spawnX = x + math.cos(angle) * spawn.distance
+                    spawnZ = z + math.sin(angle) * spawn.distance
+                end
+
+                -- Spawn the items
+                Log(">>> Spawning " .. count .. "x " .. tostring(prefab) .. " at (" .. spawnX .. ", " .. spawnZ .. ")")
+                for i = 1, count do
+                    if spawn.velocity then
+                        SpawnWithVelocity(prefab, spawnX, spawnZ, spawn.velocity)
+                    else
+                        SpawnNear(prefab, spawnX, spawnZ, spawn.radius)
+                    end
+                end
+            end
+        end
+    end
+end
+
+-- Execute timed loot drop event
+local function ExecuteTimedEvent(data, world, target)
+    Log("Executing " .. data.name)
+
+    local player = target or GetRandomPlayer()
+    if not player then return end
+    local x, y, z = player.Transform:GetWorldPosition()
+
+    -- Handle initial spawns (like meteor shower flint/nitre)
+    if data.initial_spawns then
+        for _, spawn in ipairs(data.initial_spawns) do
+            for i = 1, spawn.count do
+                SpawnNear(spawn.prefab, x, z, spawn.radius)
+            end
+        end
+    end
+
+    -- Handle meteor shower special case
+    if data.meteor_count then
+        for i = 1, data.meteor_count do
+            world:DoTaskInTime(i * data.meteor_delay, function()
+                local meteorX = x + (math.random() - 0.5) * data.meteor_spread
+                local meteorZ = z + (math.random() - 0.5) * data.meteor_spread
+                SpawnNear("rocks", meteorX, meteorZ, 2)
+                SpawnNear("rocks", meteorX, meteorZ, 2)
+                if math.random() < 0.3 then SpawnNear("goldnugget", meteorX, meteorZ, 2) end
+                if math.random() < 0.1 then SpawnNear("moonrocknugget", meteorX, meteorZ, 2) end
+            end)
+        end
+        return
+    end
+
+    -- Handle standard timed loot drops
+    for i, item in ipairs(data.loot or {}) do
+        world:DoTaskInTime(i * data.delay_per_item, function()
+            SpawnWithVelocity(item, x, z, data.velocity)
+        end)
+    end
+    Log(data.name .. ": Scheduled " .. #(data.loot or {}) .. " items")
+end
+
+-- Execute multi-wave event
+local function ExecuteWaveEvent(data, world, target)
+    Log("=== " .. data.name .. " STARTING ===")
+
+    local player = target or GetRandomPlayer()
+    if not player then return end
+    local x, y, z = player.Transform:GetWorldPosition()
+
+    -- Drop initial gear
+    if data.initial_gear then
+        for _, item in ipairs(data.initial_gear) do
+            SpawnNear(item, x, z, 3)
+        end
+    end
+
+    -- Schedule all waves
+    for _, wave in ipairs(data.waves or {}) do
+        world:DoTaskInTime(wave.delay, function()
+            Log("Wave at " .. wave.delay .. "s: " .. (wave.announce or ""))
+
+            -- Announce
+            if wave.announce and TheNet then
+                TheNet:Announce(wave.announce)
+            end
+
+            -- Spawn rewards
+            if wave.rewards then
+                for _, item in ipairs(wave.rewards) do
+                    SpawnNear(item, x, z, 4)
+                end
+            end
+
+            -- Spawn velocity rewards (like loot explosions)
+            if wave.velocity_rewards then
+                for _, item in ipairs(wave.velocity_rewards) do
+                    SpawnWithVelocity(item, x, z, 10)
+                end
+            end
+
+            -- Spawn enemies/entities
+            if wave.spawns then
+                for _, spawn in ipairs(wave.spawns) do
+                    local prefab = spawn.prefab
+                    if type(prefab) == "table" and spawn.random_pick then
+                        prefab = prefab[math.random(#prefab)]
+                    end
+                    for i = 1, spawn.count do
+                        SpawnNear(prefab, x, z, spawn.radius)
+                    end
+                end
+            end
+        end)
+    end
+end
+
+-- Execute beefalo stampede (special targeting logic)
+local function ExecuteBeefaloStampede(data, world, target)
+    Log("=== BEEFALO STAMPEDE ===")
+    local player = target or GetRandomPlayer()
+    if not player then return end
+    local x, y, z = player.Transform:GetWorldPosition()
+
+    local chargeAngle = math.random() * 2 * math.pi
+    local startDist = 30
+
+    for i = 1, 15 do
+        local offsetAngle = chargeAngle + (math.random() - 0.5) * 0.5
+        local offsetDist = startDist + math.random() * 10
+        local spawnX = x + math.cos(offsetAngle) * offsetDist
+        local spawnZ = z + math.sin(offsetAngle) * offsetDist
+
+        local beefalo = SpawnPrefab("beefalo")
+        if beefalo then
+            beefalo.Transform:SetPosition(spawnX, 0, spawnZ)
+            if beefalo.components.combat then
+                beefalo.components.combat:SetTarget(player)
+            end
+        end
+    end
+
+    for i = 1, 5 do SpawnNear("beefalowool", x, z, 8) end
+    for i = 1, 3 do SpawnNear("meat", x, z, 8) end
+    Log("Spawned 15 angry beefalo!")
+end
+
+-- =============================================================================
+-- EVENT REGISTRATION
+-- =============================================================================
+
+local function RegisterAllEvents(mgr)
+    Log("Registering events...")
+
+    -- Register simple events
+    for id, data in pairs(SIMPLE_EVENTS) do
+        mgr:RegisterEvent({
+            id = id,
+            name = data.name,
+            category = data.category,
+            rarity = data.rarity,
+            trigger = data.trigger,
+            GetAnnouncement = function() return data.announcement end,
+            Execute = function(self, world, target)
+                ExecuteSimpleEvent(data, world, target)
+            end,
+        })
+    end
+
+    -- Register timed events
+    for id, data in pairs(TIMED_EVENTS) do
+        mgr:RegisterEvent({
+            id = id,
+            name = data.name,
+            category = data.category,
+            rarity = data.rarity,
+            trigger = data.trigger,
+            GetAnnouncement = function() return data.announcement end,
+            Execute = function(self, world, target)
+                ExecuteTimedEvent(data, world, target)
+            end,
+        })
+    end
+
+    -- Register wave events
+    for id, data in pairs(WAVE_EVENTS) do
+        mgr:RegisterEvent({
+            id = id,
+            name = data.name,
+            category = data.category,
+            rarity = data.rarity,
+            trigger = data.trigger,
+            GetAnnouncement = function() return data.announcement end,
+            Execute = function(self, world, target)
+                ExecuteWaveEvent(data, world, target)
+            end,
+        })
+    end
+
+    -- Register special events
+    mgr:RegisterEvent({
+        id = "beefalo_stampede",
+        name = SPECIAL_EVENTS.beefalo_stampede.name,
+        category = SPECIAL_EVENTS.beefalo_stampede.category,
+        rarity = SPECIAL_EVENTS.beefalo_stampede.rarity,
+        trigger = SPECIAL_EVENTS.beefalo_stampede.trigger,
+        GetAnnouncement = function() return SPECIAL_EVENTS.beefalo_stampede.announcement end,
+        Execute = function(self, world, target)
+            ExecuteBeefaloStampede(SPECIAL_EVENTS.beefalo_stampede, world, target)
+        end,
+    })
+
+    -- Boss and seasonal events replace the older data versions with the same id
+    for _, e in pairs(BossEvents) do
+        if type(e) == "table" and e.id then
+            mgr:RemoveEvent(e.id)
+            mgr:RegisterEvent({
+                id = e.id, name = e.name, category = e.category, rarity = e.rarity, trigger = e.trigger,
+                GetAnnouncement = function() return e.GetAnnouncement() end,
+                Execute = function(self, world, target) return e.Execute(world, target) end,
+            })
+        end
+    end
+
+    -- Summary
+    local eventCount = mgr:GetEventCount()
+    Log("=== EVENT REGISTRATION COMPLETE ===")
+    Log("Total events: " .. eventCount)
+    Log("Reward events: " .. mgr:GetCategoryEventCount(EVENT_CATEGORY.REWARD))
+    Log("Challenge events: " .. mgr:GetCategoryEventCount(EVENT_CATEGORY.CHALLENGE))
+    Log("Boss events: " .. mgr:GetCategoryEventCount(EVENT_CATEGORY.BOSS))
+    Log("Social events: " .. mgr:GetCategoryEventCount(EVENT_CATEGORY.SOCIAL))
+end
+
+local Director = {}
+
+function Director.Create(world, speak)
+    BossEvents.Speak = speak or BossEvents.Speak
+    local mgr = CreateEventManager(world)
+    mgr.lastWeekProcessed = mgr:GetCurrentWeek()  -- reloading must not re-fire a past week
+    RegisterAllEvents(mgr)
+    return mgr
+end
+
+return Director

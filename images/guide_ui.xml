@@ -1,0 +1,16 @@
+<Atlas><Texture filename="guide_ui.tex" /><Elements>
+<Element name="page.tex" u1="0.000244" u2="0.499756" v1="0.500244" v2="0.999756" />
+<Element name="cover.tex" u1="0.500244" u2="0.999756" v1="0.500244" v2="0.999756" />
+<Element name="card.tex" u1="0.000244" u2="0.499756" v1="0.250244" v2="0.499756" />
+<Element name="bubble.tex" u1="0.500244" u2="0.999756" v1="0.375244" v2="0.499756" />
+<Element name="tab.tex" u1="0.500244" u2="0.749756" v1="0.328369" v2="0.374756" />
+<Element name="tab_on.tex" u1="0.750244" u2="0.999756" v1="0.328369" v2="0.374756" />
+<Element name="icon_good.tex" u1="0.000244" u2="0.062256" v1="0.187744" v2="0.249756" />
+<Element name="icon_bad.tex" u1="0.062744" u2="0.124756" v1="0.187744" v2="0.249756" />
+<Element name="icon_tip.tex" u1="0.125244" u2="0.187256" v1="0.187744" v2="0.249756" />
+<Element name="icon_book.tex" u1="0.187744" u2="0.249756" v1="0.187744" v2="0.249756" />
+<Element name="icon_narrator.tex" u1="0.250244" u2="0.312256" v1="0.187744" v2="0.249756" />
+<Element name="icon_locked.tex" u1="0.312744" u2="0.374756" v1="0.187744" v2="0.249756" />
+<Element name="icon_tick.tex" u1="0.375244" u2="0.437256" v1="0.187744" v2="0.249756" />
+<Element name="icon_box.tex" u1="0.437744" u2="0.499756" v1="0.187744" v2="0.249756" />
+</Elements></Atlas>

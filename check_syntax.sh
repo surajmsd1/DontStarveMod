@@ -1,27 +1,10 @@
 #!/bin/bash
-# Syntax check all Lua files before uploading to Workshop
-# Run from mod directory: ./check_syntax.sh
-
-echo "=== Checking Lua Syntax ==="
-
+# Checks both mods before testing or uploading. Run from the mod folder: ./check_syntax.sh
+# Uses luac 5.1 when it is installed (the game runs Lua 5.1).
+LUAC=$(command -v luac5.1 || command -v luac)
 errors=0
+while IFS= read -r f; do
+    "$LUAC" -p "$f" || errors=$((errors + 1))
+done < <(find . -name '*.lua' -not -path './.git/*')
 
-for f in *.lua scripts/**/*.lua; do
-    if [ -f "$f" ]; then
-        if luac -p "$f" 2>/dev/null; then
-            echo "✓ $f"
-        else
-            echo "✗ $f"
-            luac -p "$f"
-            errors=$((errors + 1))
-        fi
-    fi
-done
-
-echo ""
-if [ $errors -eq 0 ]; then
-    echo "=== All files OK! Safe to upload. ==="
-else
-    echo "=== $errors file(s) have errors! Fix before uploading. ==="
-    exit 1
-fi
+if [ $errors -eq 0 ]; then echo "=== All Lua files OK ==="; else echo "=== $errors file(s) have errors ==="; exit 1; fi

@@ -62,7 +62,7 @@ EventData.SIMPLE_EVENTS = {
         trigger = EVENT_TRIGGER.MANUAL,
         spawns = {
             {prefab = "cookedmeat", count = 4, radius = 5, velocity = 6},
-            {prefab = "cookedfish", count = 2, radius = 5, velocity = 6},
+            {prefab = "fishmeat_cooked", count = 2, radius = 5, velocity = 6},
             {prefab = "honey", count = 3, radius = 5, velocity = 6},
             {prefab = "berries_cooked", count = 3, radius = 5, velocity = 6},
             {prefab = "carrot_cooked", count = 2, radius = 5, velocity = 6},

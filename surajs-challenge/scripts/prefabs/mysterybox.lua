@@ -3,15 +3,7 @@
 
 require "prefabutil"
 
--- Try to load the LootSystem (safe require)
-local LootSystem = nil
-local ok, result = pcall(function() return require "core/loot_system" end)
-if ok then
-    LootSystem = result
-    print("[Mystery Box] LootSystem loaded")
-else
-    print("[Mystery Box] LootSystem not found, using fallback")
-end
+local LootSystem = require "surajs/loot_system"
 
 local assets = {}
 

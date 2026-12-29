@@ -3,10 +3,7 @@
 
 require "prefabutil"
 
--- Try to load the LootSystem (safe require)
-local LootSystem = nil
-local ok, result = pcall(function() return require "core/loot_system" end)
-if ok then LootSystem = result end
+local LootSystem = require "surajs/loot_system"
 
 local assets = {}
 
@@ -22,8 +19,8 @@ local function OnActivate(inst, doer)
     inst.SoundEmitter:PlaySound("dontstarve/common/together/chest_retune_open")
 
     -- Trigger golden box event through event manager (spawns friendly stuff)
-    if rawget(_G, "MysteryBoxEventManager") then
-        _G.MysteryBoxEventManager:TriggerBoxEvent("golden", doer)
+    if rawget(_G, "SurajsChallenge") then
+        _G.SurajsChallenge:TriggerBoxEvent("golden", doer)
     end
 
 

@@ -1,54 +1,26 @@
 #!/bin/bash
-# Sync mod to DST mods folder
-# Run this after making changes to deploy to game
+# Copies both mods into the game's mods folder. Run after making changes.
+#   Lookout Towers + Guide  <- this folder
+#   Suraj's Challenge       <- surajs-challenge/
 
 SRC="/Users/surajkopparam/IdeaProjects/DontStarveMod/DontStarveMod"
-DST="/Users/surajkopparam/Library/Application Support/Steam/steamapps/common/Don't Starve Together/dontstarve_steam.app/Contents/mods/MetaChests - Dev"
+MODS="/Users/surajkopparam/Library/Application Support/Steam/steamapps/common/Don't Starve Together/dontstarve_steam.app/Contents/mods"
 
-echo "=== Syncing Mystery Box Mod to DST ==="
-echo "From: $SRC"
-echo "To:   $DST"
-echo ""
+sync_mod() { # from, to: only what the game needs
+    echo "=== $(basename "$2") ==="
+    mkdir -p "$2"
+    rsync -a --delete \
+        --exclude='.*' \
+        --include='/modinfo.lua' --include='/modmain.lua' --include='/guide_main.lua' \
+        --include='/scripts/***' --include='/images/***' --include='/anim/***' \
+        --include='/modicon.tex' --include='/modicon.xml' \
+        --exclude='*' \
+        "$1/" "$2/"
+    find "$2" -type f -name "*.lua" -exec touch {} \;   # makes the game notice the change
+}
 
-# Create destination if needed
-mkdir -p "$DST/scripts/components"
-mkdir -p "$DST/scripts/prefabs"
-mkdir -p "$DST/scripts/screens"
-mkdir -p "$DST/scripts/widgets"
-mkdir -p "$DST/scripts/challenges"
-mkdir -p "$DST/scripts/events"
-mkdir -p "$DST/scripts/core"
+sync_mod "$SRC" "$MODS/MetaChests - Dev"
+sync_mod "$SRC/surajs-challenge" "$MODS/Surajs Challenge - Dev"
 
-# Sync only mod files (exclude dev/build stuff)
-rsync -av --delete \
-    --exclude='.git' \
-    --exclude='.git*' \
-    --exclude='docs' \
-    --exclude='logs' \
-    --exclude='examples' \
-    --exclude='specs' \
-    --exclude='src' \
-    --exclude='sync-to-dst.sh' \
-    --exclude='check_syntax.sh' \
-    --exclude='.DS_Store' \
-    --exclude='.*' \
-    --exclude='*.md' \
-    --exclude='*.json' \
-    --exclude='*.log' \
-    --include='modinfo.lua' \
-    --include='modmain.lua' \
-    --include='scripts/***' \
-    --include='*.tex' \
-    --include='*.xml' \
-    --include='*.png' \
-    --exclude='*' \
-    "$SRC/" "$DST/"
-
-# Touch all files to update timestamps (forces game to detect changes)
-find "$DST" -type f -name "*.lua" -exec touch {} \;
-
-echo ""
-echo "=== Sync complete! ==="
-echo "Files updated at: $(date)"
-echo ""
-echo "In DST console, use: c_reset() to reload"
+echo "Done at $(date). In the DST console: c_reset() to reload."
+echo "New mod or new pictures? Restart the game and enable the mod in the Mods menu."
