@@ -7,7 +7,7 @@ local Text = require "widgets/text"
 local ImageButton = require "widgets/imagebutton"
 local Image = require "widgets/image"
 
-local TELEPORT_SANITY_COST = 15
+local TowerTravel = require "towertravel"
 
 local function AngleToCardinal(angle)
     local deg = math.deg(angle)
@@ -109,7 +109,8 @@ local TowerNetworkScreen = Class(Screen, function(self, owner, tower)
     -- Sanity cost note
     self.cost = self.root:AddChild(Text(BODYTEXTFONT, 14))
     self.cost:SetPosition(0, panelH/2 - 82)
-    self.cost:SetString("Travel cost: " .. TELEPORT_SANITY_COST .. " Sanity")
+    local sanity = owner.replica.sanity
+    self.cost:SetString(sanity ~= nil and "Travel cost: " .. TowerTravel.Cost(sanity:Max()) .. " Sanity" or "")
     self.cost:SetColour(0.55, 0.4, 0.6, 0.7)
 
     -- Tower list area

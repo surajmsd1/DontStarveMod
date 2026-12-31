@@ -137,7 +137,7 @@ E "oasis" { name = "The Oasis", cat = "place", see = {"oasislake"}, party = true
 
 E "tower" { name = "Lookout Tower", cat = "place", see = {"lookouttower"}, party = true, pri = 86, quip = "Climb up! See everything you'll never survive!",
   good = "Left-click to scout: fly over the land and fill in your map. Right-click to travel to any tower you've found.",
-  bad  = "Travelling costs sanity. Do it twice in a row and check your brain.",
+  bad  = "Every trip costs an eighth of your full sanity. Do it twice in a row and check your brain.",
   tip  = "Find a second tower early. Two towers are a free road across the world.", see_also = {"maphelp", "sanity"} }
 
 E "beequeenhive" { name = "Gigantic Beehive", cat = "place", see = {"beequeenhive", "beequeenhivegrown"}, party = true, pri = 85, quip = "Big hive. Big honey. Big... never mind. Use a hammer.",

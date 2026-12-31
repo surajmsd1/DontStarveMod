@@ -1,7 +1,7 @@
 -- Lookout Towers + Guide, for Don't Starve Together
 
 name = "[LOCAL] Lookout Towers + Guide DEV"
-version = "DEV-5.2.0"
+version = "DEV-5.2.1"
 description = "LOCAL COPY - synced from the dev folder.\n\n"
     .. "A mischievous narrator explains the world as you meet it: what's good about a thing, what it can do to you, and what to do about it. "
     .. "Examine anything for more, or open his book (G) for the full encyclopedia, a FAQ, farm layouts, Pearl's list and the giants.\n\n"

@@ -2,7 +2,7 @@
 -- The boxes, events and D&D master moved to their own mod: see surajs-challenge/
 
 -- Version - UPDATE THIS ON EVERY CHANGE
-local MOD_VERSION = "DEV-5.2.0"
+local MOD_VERSION = "DEV-5.2.1"
 
 -- Safer logging function with verbose mode
 local VERBOSE = true
@@ -337,10 +337,10 @@ GLOBAL.MysteryBox_NameTower = NameTower
 -- Right click a tower → Tower Network screen (replaces examine)
 -- Shows discovered towers with distance/direction, click to teleport
 -- Discovery is interaction-driven (right-click or OnActivate)
--- Teleport cost: 15 sanity
+-- Teleport cost: a share of the traveller's maximum sanity, see scripts/towertravel.lua
 -- =============================================================================
 
-local TELEPORT_SANITY_COST = 15
+local TowerTravel = require("towertravel")
 
 -- =============================================================================
 -- SHARED TOWER NETWORK (server-authoritative, saved in world, synced to clients)
@@ -483,15 +483,11 @@ AddModRPCHandler("MysteryBox", "TowerTeleportPos", function(player, targetX, tar
     end
 
     -- Check sanity cost
-    if player.components.sanity then
-        local currentSanity = player.components.sanity:GetPercent() * player.components.sanity.max
-        if currentSanity < TELEPORT_SANITY_COST then
-            if player.components.talker then
-                player.components.talker:Say("I'm too frazzled to travel...")
-            end
-            return
+    if not TowerTravel.Pay(player) then
+        if player.components.talker then
+            player.components.talker:Say("I'm too frazzled to travel...")
         end
-        player.components.sanity:DoDelta(-TELEPORT_SANITY_COST)
+        return
     end
 
     -- Teleport!
@@ -527,15 +523,11 @@ AddModRPCHandler("MysteryBox", "TowerTeleport", function(player, target)
     end
 
     -- Check sanity cost
-    if player.components.sanity then
-        local currentSanity = player.components.sanity:GetPercent() * player.components.sanity.max
-        if currentSanity < TELEPORT_SANITY_COST then
-            if player.components.talker then
-                player.components.talker:Say("I'm too frazzled to travel... need more sanity.")
-            end
-            return
+    if not TowerTravel.Pay(player) then
+        if player.components.talker then
+            player.components.talker:Say("I'm too frazzled to travel... need more sanity.")
         end
-        player.components.sanity:DoDelta(-TELEPORT_SANITY_COST)
+        return
     end
 
     -- Teleport

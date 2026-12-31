@@ -127,7 +127,7 @@ The box and event console commands below belong to Suraj's Challenge.
 ### Automatic tests (no game needed, run from the mod folder)
 ```bash
 bash check_syntax.sh
-lua5.1 tests/guide_validate.lua; lua5.1 tests/guide_ui_test.lua; lua5.1 tests/challenge_test.lua; lua5.1 tests/playthrough.lua all
+lua5.1 tests/guide_validate.lua; lua5.1 tests/guide_ui_test.lua; lua5.1 tests/challenge_test.lua; lua5.1 tests/tower_test.lua; lua5.1 tests/playthrough.lua all
 python3 tests/live_test.py        # updates, orders, votes: real helper and git, pretend game
 ```
 

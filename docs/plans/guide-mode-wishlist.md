@@ -15,9 +15,7 @@ Items marked **(suggestion)** are proposals, not decisions.
 
 ## 2. Small changes
 
-- [ ] Teleport costs 25 sanity or more (now 15). The number is in both `modmain.lua` and
-      `towernetworkscreen.lua`; keep it in one place. Max sanity is 200 for Wilson, 150 Wurt,
-      120 Willow and Wigfrid, 100 Webber, 75 Wes, so a flat 25 is a third of Wes's bar.
+- [x] Teleport costs 12.5% of your maximum sanity (25 for Wilson, 9 for Wes). Set in `scripts/towertravel.lua`.
 - [ ] New tower art. Today it is the pig house with Winona's spotlight stacked on top.
 - [x] Move random chests, boxes and daily events into a separate mod. Now `surajs-challenge/`.
 - [ ] Fix the known bugs (section 8)
