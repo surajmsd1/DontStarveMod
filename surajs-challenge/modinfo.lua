@@ -5,7 +5,7 @@ Mystery, golden and cursed boxes. Daily, weekly and seasonal events. Boss ambush
 
 Not for beginners. That is the point.]]
 author = "DEV"
-version = "DEV-1.0.0"
+version = "DEV-1.0.1"
 
 api_version = 10
 dst_compatible = true
@@ -13,6 +13,7 @@ dont_starve_compatible = false
 reign_of_giants_compatible = false
 all_clients_require_mod = true
 client_only_mod = false
+live_id = "challenge" -- Claude Live may update this mod while playing
 
 configuration_options = {
     {

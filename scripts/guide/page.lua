@@ -9,17 +9,59 @@ local function RedactLine(db, id) -- same entry always gets the same line
     return db.lines.redacted[n % #db.lines.redacted + 1]
 end
 
--- What the narrator says out loud, a line or two at a time: { { {style, text}, ... }, ... }
--- card: { musing= } or { id=, inspect= }; news = a line about who found it; key = how to open the page
-function Page.Beats(db, card, known, news, key)
-    if card.musing ~= nil then return { { { "say", card.musing } } } end
+-- Cuts a paragraph at sentence ends into pieces short enough to say in one go.
+local BREATH = 125 -- characters
+function Page.Sentences(text)
+    local list, cur = {}, nil
+    for piece in string.gmatch(text.." ", "(.-[%.!%?:]+[\"'%)]*)%s+") do
+        if cur ~= nil and #cur + #piece < BREATH then cur = cur.." "..piece
+        else
+            if cur ~= nil then table.insert(list, cur) end
+            cur = piece
+        end
+    end
+    local said = 0
+    for _, l in ipairs(list) do said = said + #l + 1 end
+    if cur ~= nil then said = said + #cur + 1 end
+    local rest = string.match(string.sub(text, said + 1), "^%s*(.-)%s*$") -- what follows the last full stop
+    if cur ~= nil then table.insert(list, cur) end
+    if rest ~= "" then table.insert(list, rest) end
+    return list
+end
+
+-- What the narrator says out loud, one after the other: { { {style, text}, ... }, ... }
+-- card: { musing= } or { id=, inspect=, urgent=, again= }. `known` unlocks the secret parts, `extra` = how many lines may follow the first three.
+function Page.Lines(db, card, known, extra)
+    local beats = {}
+    local function Say(title, style, text)
+        for _, piece in ipairs(Page.Sentences(text)) do
+            table.insert(beats, { title ~= nil and { "title", title } or nil, { style, piece } })
+            if title == nil then beats[#beats] = { { style, piece } } end
+        end
+    end
+    if card.musing ~= nil then Say(nil, "say", card.musing) return beats end
+
     local e = db:Get(card.id)
-    local title = { "title", db:Title(card.id, known) }
-    local beats = { { title, { "say", e.quip } }, { title, { "good", e.good } }, { title, { "bad", e.bad } } }
-    if news ~= nil then table.insert(beats[1], 1, { "news", news }) end
-    if card.inspect and e.tip ~= nil then table.insert(beats, { title, { "tip", e.tip } }) end
-    if key ~= nil then table.insert(beats[#beats], { "key", key }) end
+    local title = db:Title(card.id, known)
+    for _, l in ipairs({ { "say", e.quip }, { "good", e.good }, { "bad", e.bad } }) do
+        table.insert(beats, { { "title", title }, l })
+    end
+    if card.inspect then extra = math.max(extra, 6) elseif card.urgent or card.again then extra = 0 end -- danger and repeats stay short
+    local last = #beats + extra
+    if e.tip ~= nil and extra > 0 then Say(title, "tip", e.tip) end
+    for _, m in ipairs(e.more or {}) do
+        if #beats >= last then break end
+        if m.lock == nil or known[m.lock] then Say(m[1], "tip", m[2]) end
+    end
+    while #beats > math.max(last, 3) do table.remove(beats) end
     return beats
+end
+
+-- Adds the small print: news = a line about who found it, key = how to open the page.
+function Page.Beats(lines, news, key)
+    if news ~= nil then table.insert(lines[1], 1, { "news", news }) end
+    if key ~= nil then table.insert(lines[#lines], { "key", key }) end
+    return lines
 end
 
 -- A giant nobody has met: rumour only. `peek` = the reader chose to be told.

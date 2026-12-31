@@ -62,8 +62,8 @@ E.NewPlayer("Rowan", "willow")
 local log = {}
 local day, second = 1, 0
 local stop = "portal"
-local speak, lastcard = Page.Beats, nil
-Page.Beats = function(db, card, ...) lastcard = card; return speak(db, card, ...) end
+local speak, lastcard = Page.Lines, nil
+Page.Lines = function(db, card, ...) lastcard = card; return speak(db, card, ...) end
 local GuideCard = require "widgets/guidecard"
 local present = GuideCard.Present
 GuideCard.Present = function(self, beats, time, ...)

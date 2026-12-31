@@ -81,7 +81,7 @@ local tallest, which = 0, nil
 local most, brain = 0, book.guide.brain
 E.Clear()
 for _, id in ipairs(book.guide.db.order) do
-    for _, beat in ipairs(Page.Beats(book.guide.db, { id = id, inspect = true }, brain:Known(), nil, "Click my face or press G for more.")) do
+    for _, beat in ipairs(Page.Beats(Page.Lines(book.guide.db, { id = id, inspect = true }, brain:Known(), 0), nil, "Click my face or press G for more.")) do
         book.guide.card:Say(beat)
         if book.guide.card.height > tallest then tallest, which = book.guide.card.height, id end
         most = math.max(most, Covered())
@@ -89,6 +89,21 @@ for _, id in ipairs(book.guide.db.order) do
 end
 book.guide.card:Silence()
 Check("tallest speech stays small ("..which.." "..tallest..")", tallest < 240)
+
+-- an answer to someone's question: a paragraph, said in pieces, even over a warning
+book.guide.brain.current = { id = "dark", pri = 100, start = E.time }
+LookoutGuide.Say(me, "Eat the spider gland now. Then back away to the road and light a torch, because it is almost dark. Come back for the logs tomorrow, when you can see what is trying to eat you.")
+Check("answers are spoken", Texts(me.HUD):find("Eat the spider gland now", 1, true))
+Check("the rest follows", Until("logs tomorrow") and not Texts(me.HUD):find("spider gland", 1, true))
+Check("in his handwriting", (function() for _, d in ipairs(E.Draw(me.HUD)) do if d.kind == "text" and d.font == "lookout_kalam" then return true end end end)())
+Run(20)
+
+-- the host's button from Claude Live
+package.path = package.path..";claude-live/scripts/?.lua"
+local clicked = 0
+local button = me.HUD:AddChild(require("widgets/livebutton")("Fix the tower menu", function() clicked = clicked + 1 end))
+Check("the update button names the change", Texts(me.HUD):find("Load the new version", 1, true) and Texts(me.HUD):find("Fix the tower menu", 1, true))
+button:Kill()
 
 -- saving and coming back
 Run(6)

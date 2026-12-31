@@ -33,6 +33,8 @@ function ClickMouseoverSoundReduction() end
 LOC = { GetTextScale = function() return 1 end, GetShouldTextFit = function() return true end }
 function resolvefilepath(p) return p end
 function softresolvefilepath(p) return p end
+function kleifileexists(p) local f = io.open(p) if f then f:close() end return f ~= nil end
+DEFAULT_FALLBACK_TABLE_OUTLINE = {}
 function printwrap() end
 function FunctionOrValue(v, ...) if type(v) == "function" then return v(...) end return v end
 function debugstack() return debug.traceback() end
@@ -65,7 +67,7 @@ function Ent:GetDistanceSqToInst(o) local dx, dz = self.x - o.x, self.z - o.z re
 function Ent:Remove() self:PushEvent("onremove"); self.removed = true end
 
 local function TextSize(w)
-    local font = (w.font == "bellefair" and widths.body) or widths.head
+    local font = (w.font == "bellefair" and widths.body) or widths[w.font] or widths.head
     local widest, lines = 0, 0
     for line in (w.str.."\n"):gmatch("(.-)\n") do
         local n = 0
@@ -254,6 +256,7 @@ function E.ModEnv(config)
     env.env = env
     env.GetModConfigData = function(name) return config[name] end
     env.Asset = function(kind, file) assert(io.open(file), "missing "..file); return { kind, file } end
+    env.MODROOT, env.AddSimPostInit = "", function(fn) fn() end
     env.AddPlayerPostInit = function(fn) table.insert(env.playerpostinits, fn) end
     env.MOD_RPC, env.CLIENT_MOD_RPC, env.handlers = {}, {}, {}
     local function Register(where) return function(ns, name, fn)

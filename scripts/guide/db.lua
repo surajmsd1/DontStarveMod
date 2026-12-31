@@ -128,6 +128,79 @@ local function Haystack(self, e, known)
     return table.concat(parts, " ")
 end
 
+-- Questions in plain words ("how do I beat the deerclops?"). Best matches first: { {title=, text=, answer=}, ... }
+-- s: snapshot of the player's situation, used when they ask for help without saying with what.
+local IDLE_WORDS = {}
+for w in string.gmatch([[a an and any are as at be been but by can could did do does eat for from get give go going good got had has have help here how i if im i'm in into is it
+    its kill know like make many me meaning more much my need no not now of on one or our out please should so some tell than that the them then there these they thing
+    think this to up us use want was we were what what's whats when where which who why will with would you your about best way next find fight beat]], "%S+") do IDLE_WORDS[w] = true end
+-- Said by someone who needs help but not with any thing in particular
+local LOST_WORDS = { dying = true, die = true, died = true, dead = true, stuck = true, lost = true, survive = true, danger = true, wrong = true, stop = true, bored = true, today = true, tonight = true }
+local MEANS = { insane = "sanity", crazy = "sanity", mad = "sanity", mind = "sanity", hp = "health", fridge = "icebox", chest = "treasurechest", cow = "beefalo", cows = "beefalo", wolves = "hound", dogs = "hound", dog = "hound" }
+
+local function WordSet(text)
+    local set = {}
+    for w in string.gmatch(string.lower(text), "[%w']+") do
+        set[w] = true
+        if #w > 3 then set[string.gsub(w, "s$", "")] = true end
+    end
+    return set
+end
+
+function DB:Ask(question, s, limit)
+    if self.askable == nil then -- word lists of every page and every FAQ answer, made once
+        self.askable, self.howmany = {}, {}
+        local function Add(title, body, item)
+            item.title, item.tset, item.bset = title, WordSet(title.." "..(item.id or "")), WordSet(body)
+            for w in pairs(item.bset) do self.howmany[w] = (self.howmany[w] or 0) + 1 end
+            table.insert(self.askable, item)
+        end
+        for _, id in ipairs(self.order) do Add(self:RealTitle(id), Haystack(self, self.entries[id], setmetatable({}, { __index = function() return true end })), { id = id }) end
+        for _, sec in ipairs(self.faq) do
+            for _, qa in ipairs(sec.items) do Add(qa[1], qa[2], { text = qa[2] }) end
+        end
+    end
+    local words = {}
+    for w in string.gmatch(string.lower(question), "[%w']+") do
+        w = MEANS[w] or w
+        if not IDLE_WORDS[w] and not LOST_WORDS[w] then
+            if #w > 3 then w = string.gsub(w, "s$", "") end
+            table.insert(words, w)
+        end
+    end
+    local found = {}
+    for i, item in ipairs(self.askable) do
+        local score, hits = 0, 0
+        for _, w in ipairs(words) do
+            if item.tset[w] then score, hits = score + (item.id == w and 11 or 6), hits + 1 end
+            if item.bset[w] then score = score + 4 / (1 + math.log(self.howmany[w])) end
+        end
+        if hits > 0 then -- the closer the title is to just those words, the better
+            local n = 0
+            for w in string.gmatch(string.lower(item.title), "[%w']+") do if not IDLE_WORDS[w] then n = n + 1 end end
+            score = score + 4 * hits / math.max(n, hits)
+        end
+        local e = item.id ~= nil and self.entries[item.id] or nil
+        if #words == 0 and s ~= nil and e ~= nil and e.when ~= nil then
+            local ok, now = pcall(e.when, s)
+            if ok and now then score = score + e.pri / 8 end
+        end
+        if score > 1.5 then table.insert(found, { score = score, at = i, item = item, e = e }) end
+    end
+    table.sort(found, function(a, b) if a.score ~= b.score then return a.score > b.score end return a.at < b.at end)
+    local out = {}
+    for i = 1, math.min(limit or 4, #found) do
+        local f = found[i]
+        local text, answer = f.item.text, f.item.text
+        if f.e ~= nil then
+            text = Haystack(self, f.e, setmetatable({}, { __index = function() return true end }))
+            answer = table.concat({ f.e.good, f.e.bad, f.e.tip }, " ")
+        end
+        table.insert(out, { title = f.item.title, text = string.sub(text, 1, 1500), answer = f.item.title..". "..answer })
+    end
+    return out
+end
+
 -- Every word must match. Title hits come first. Returns { {id=} | {faq=, q=} }
 function DB:Search(query, known, limit)
     local words = {}

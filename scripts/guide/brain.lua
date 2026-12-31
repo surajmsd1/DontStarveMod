@@ -5,6 +5,7 @@
 --   hunger/health/sanity (0..1), lunar, temp, moisture, raining, fullmoon, ghost, character, friends, boat,
 --   hits, freeslots, backpack, houndwarning
 -- sights: { {id=, dist=, held=bool}, ... }
+local Page = require "guide/page"
 local Brain = {}
 Brain.__index = Brain
 
@@ -20,6 +21,7 @@ Brain.PACE = { -- gap between cards, and between idle remarks
     calm = { gap = 12,  musing = 150 },
     rare = { gap = 45,  musing = 300 },
 }
+Brain.EXTRA = { short = 0, more = 3 } -- lines that may follow the quip, the good and the bad
 
 function Brain.New(db, save, opts)
     opts = opts or {}
@@ -27,6 +29,7 @@ function Brain.New(db, save, opts)
     return setmetatable({
         db = db, save = save, rand = opts.random or math.random,
         pace = Brain.PACE[opts.pace or "all"] or Brain.PACE.all,
+        extra = Brain.EXTRA[opts.talk or "more"] or Brain.EXTRA.more,
         current = nil, ends = 0, nextat = 0, lastmusing = 0, lasthit = -1000,
         shownat = {}, shared = {}, usedmusings = {}, repeatafter = {},
     }, Brain)
@@ -38,10 +41,13 @@ local function Words(str)
     local _, n = string.gsub(str or "", "%S+", "")
     return n
 end
-function Brain.Duration(...)
+-- Works out what is said on this card and how long that takes.
+function Brain:Speak(now, card)
+    card.lines = Page.Lines(self.db, card, self.save.seen, self.extra)
     local n = 0
-    for i = 1, select("#", ...) do n = n + Words((select(i, ...))) end
-    return math.max(5, math.min(16, 3 + n / 3.5))
+    for _, beat in ipairs(card.lines) do n = n + Words(beat[#beat][2]) end
+    self.current, self.ends = card, now + math.max(5, 2 + #card.lines * .5 + n / 3.3)
+    return card
 end
 
 function Brain:Learn(id)
@@ -137,9 +143,7 @@ function Brain:Update(now, s, sights)
         self.lastmusing = now
         local text = self:Musing(s)
         if text ~= nil then
-            self.current = { musing = text, pri = 0, start = now }
-            self.ends = now + Brain.Duration(text)
-            return "show", self.current
+            return "show", self:Speak(now, { musing = text, pri = 0, start = now })
         end
     end
 end
@@ -150,10 +154,8 @@ function Brain:Start(now, best)
     self:Learn(best.id)
     self.shared[best.id] = nil
     self.shownat[best.id] = now
-    self.current = { id = best.id, pri = best.pri, start = now, who = best.who, first = first,
-        announce = first and e.party and best.who == nil or nil }
-    self.ends = now + Brain.Duration(e.quip, e.good, e.bad)
-    return self.current
+    return self:Speak(now, { id = best.id, pri = best.pri, start = now, who = best.who, first = first, again = not first,
+        urgent = best.pri >= Brain.URGENT, announce = first and e.party and best.who == nil or nil })
 end
 
 -- Player examined something: show its bigger card right away.
@@ -162,17 +164,14 @@ function Brain:Inspect(now, id)
     if e == nil then return nil end
     self:Learn(id)
     self.shownat[id] = now
-    self.current = { id = id, pri = Brain.URGENT, start = now, inspect = true }
-    self.ends = now + Brain.Duration(e.quip, e.good, e.bad, e.tip) + 4
-    return self.current
+    return self:Speak(now, { id = id, pri = Brain.URGENT, start = now, inspect = true })
 end
 
 -- A remark about something that just happened. Waits for nobody, but never talks over a warning.
-function Brain:Say(now, text)
-    if self.current ~= nil and self.current.pri >= Brain.URGENT then return nil end
-    self.current = { musing = text, pri = 60, start = now }
-    self.ends = now + Brain.Duration(text)
-    return self.current
+-- An answer to a question (answer = true) does: someone is waiting for it.
+function Brain:Say(now, text, answer)
+    if not answer and self.current ~= nil and self.current.pri >= Brain.URGENT then return nil end
+    return self:Speak(now, { musing = text, pri = answer and Brain.URGENT or 60, start = now })
 end
 
 function Brain:Dismiss(now)

@@ -10,9 +10,10 @@ local EDGE, TOP, CRAFTING_X, STATUS_X = 54, -54, 590, -290  -- slides clear of t
 local WIDTH, TITLE, LINE, SMALL = 580, 42, 37, 26
 local MIN_BEAT = 2.5                                        -- seconds
 
-local GuideCard = Class(Widget, function(self, onclick, side, hovertext)
+local GuideCard = Class(Widget, function(self, onclick, side, hovertext, fonts)
     Widget._ctor(self, "GuideCard")
     self.right = side == "right"
+    self.fonts = fonts or { title = TALKINGFONT, text = TALKINGFONT }
     self:SetVAnchor(ANCHOR_TOP)
     self:SetHAnchor(self.right and ANCHOR_RIGHT or ANCHOR_LEFT)
     self:SetScaleMode(SCALEMODE_PROPORTIONAL)
@@ -62,7 +63,7 @@ function GuideCard:Say(beat)
     local x, y = (self.right and -1 or 1) * (FACE / 2 + 12), FACE / 2 - 4
     for _, line in ipairs(beat) do
         local style = STYLES[line[1]]
-        local t, h = L.Text(self.words, TALKINGFONT, style[1], line[2], x, y, WIDTH, style[2], self.right)
+        local t, h = L.Text(self.words, line[1] == "title" and self.fonts.title or self.fonts.text, style[1], line[2], x, y, WIDTH, style[2], self.right)
         t:SetClickable(false)
         y = y - h - 3
     end

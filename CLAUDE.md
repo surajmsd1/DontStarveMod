@@ -92,19 +92,29 @@ docs/
 ## Code Organization
 
 ### Current Structure
-Two mods live in this repo. `sync-to-dst.sh` copies both into the game.
+Three mods live in this repo. `sync-to-dst.sh` copies them into the game.
 ```
 DontStarveMod/                # MOD 1: Lookout Towers + Guide
 ├── modinfo.lua, modmain.lua  # towers, scout mode, teleport
 ├── guide_main.lua            # connects the guide to the running game
 ├── scripts/guide/            # tips, book, FAQ (see its README.md)
 ├── scripts/{prefabs,screens,widgets,components}/
-├── tests/, docs/             # not shipped (the guide uses only the game's own pictures)
-└── surajs-challenge/         # MOD 2: boxes, events, bosses, D&D master
-    ├── modinfo.lua, modmain.lua
-    └── scripts/surajs/       # director + event data
+├── fonts/                    # Maxwell's handwriting (made with tools/make_font.py)
+├── tests/, docs/, tools/     # not shipped (the guide uses only the game's own pictures)
+├── surajs-challenge/         # MOD 2: boxes, events, bosses, D&D master
+│   ├── modinfo.lua, modmain.lua
+│   └── scripts/surajs/       # director + event data
+├── claude-live/              # MOD 3: updates while playing, chat questions, votes, orders
+│   ├── modinfo.lua, modmain.lua, modworldgenmain.lua
+│   └── scripts/live/         # patch (loader), server, client, actions, talk
+└── live/                     # the helper the host runs: bridge.py, send.py (see its README.md)
 ```
-`require` names are shared by all mods, so each mod keeps its own folder name (`guide/`, `surajs/`).
+`require` names are shared by all mods, so each mod keeps its own folder name (`guide/`, `surajs/`, `live/`).
+Mods are independent: Claude Live finds the others through `LookoutGuide`, `SurajsChallenge` and `live_id` in modinfo.lua, and copes when they're off.
+
+### Playing right now?
+The host may be mid-game with the helper running. A push of `.lua` changes shows them a "Load the new version" button, so push only code that passes the tests.
+To make something happen: `python3 live/send.py '{"do":"event","who":"host","id":"pig_party"}'` (orders in `claude-live/scripts/live/actions.lua`). The repo is public: never put player names in it.
 The box and event console commands below belong to Suraj's Challenge.
 
 ## Testing Strategy
@@ -113,6 +123,13 @@ The box and event console commands below belong to Suraj's Challenge.
 1. **Syntax check all Lua files**: `luac -p filename.lua`
 2. **Check log file location**: `~/Library/Application Support/Klei/DoNotStarveTogether/client_log.txt`
 3. **Version bump**: Update modinfo.lua version
+
+### Automatic tests (no game needed, run from the mod folder)
+```bash
+bash check_syntax.sh
+lua5.1 tests/guide_validate.lua; lua5.1 tests/guide_ui_test.lua; lua5.1 tests/challenge_test.lua; lua5.1 tests/playthrough.lua all
+python3 tests/live_test.py        # updates, orders, votes: real helper and git, pretend game
+```
 
 ### Testing Without Full Game Restart:
 - Use console to test individual functions

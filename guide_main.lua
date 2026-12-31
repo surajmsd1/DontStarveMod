@@ -16,9 +16,27 @@ local config = {
     key = Setting("guide_key", G.KEY_G),
     pace = Setting("guide_pace", "all"),
     side = Setting("guide_side", "left"),
+    talk = Setting("guide_talk", "more"),
+    font = Setting("guide_font", true),
     remember = Setting("guide_remember", true),
     enabled = Setting("guide_enabled", true),
 }
+
+-- Maxwell's handwriting (Kalam, see fonts/). An update sent while playing can't carry fonts, so check that they are installed.
+local fonts
+if config.font and not G.TheNet:IsDedicated() and G.kleifileexists(MODROOT.."fonts/kalam_bold.zip") then
+    local files = { lookout_kalam = MODROOT.."fonts/kalam.zip", lookout_kalam_bold = MODROOT.."fonts/kalam_bold.zip" }
+    Assets = Assets or {}
+    for _, file in G.pairs(files) do table.insert(Assets, Asset("FONT", file)) end
+    AddSimPostInit(function()
+        for alias, file in G.pairs(files) do
+            G.TheSim:UnloadFont(alias) -- left over from before a reload
+            G.TheSim:LoadFont(file, alias)
+            G.TheSim:SetupFontFallbacks(alias, G.DEFAULT_FALLBACK_TABLE_OUTLINE)
+        end
+    end)
+    fonts = { title = "lookout_kalam_bold", text = "lookout_kalam" }
+end
 
 local db -- built once strings are final (other mods and translations may change names)
 local function GetDB()
@@ -88,7 +106,7 @@ local function ShowCard(card)
         guide.toldkey = true
         key = "Click my face or press "..keyname.." for more."
     end
-    guide.card:Present(require("guide/page").Beats(guide.db, card, guide.save.seen, news, key), guide.brain.ends - G.GetTime())
+    guide.card:Present(require("guide/page").Beats(card.lines, news, key), guide.brain.ends - G.GetTime())
     if card.announce then
         SendModRPCToServer(MOD_RPC[NS]["Share"], card.id)
     end
@@ -207,8 +225,8 @@ local function StartGuide(player)
         started = G.GetTime(), lastsave = 0, hits = 0, freeslots = 1, houndsuntil = 0, wormsuntil = 0,
         RequestPearl = function() SendModRPCToServer(MOD_RPC[NS]["Pearl"]) end,
     }
-    guide.brain = Brain.New(guide.db, save, { pace = config.pace })
-    guide.card = player.HUD:AddChild(require("widgets/guidecard")(function() OpenBook() end, config.side, "The little book ("..keyname..")"))
+    guide.brain = Brain.New(guide.db, save, { pace = config.pace, talk = config.talk })
+    guide.card = player.HUD:AddChild(require("widgets/guidecard")(function() OpenBook() end, config.side, "The little book ("..keyname..")", fonts))
     Load(guide)
 
     player:ListenForEvent("attacked", function()
@@ -253,14 +271,14 @@ local FromServer = {
     dark = function() guide.hitbydark = true end,
     hounds = function() guide.houndsuntil = G.GetTime() + 30 end,
     worms = function() guide.wormsuntil = G.GetTime() + 30 end,
-    say = function(text)
-        ShowCard(guide.brain:Say(G.GetTime(), text))
-    end,
+    say = function(text) ShowCard(guide.brain:Say(G.GetTime(), text)) end,
+    answer = function(text) ShowCard(guide.brain:Say(G.GetTime(), text, true)) end,
     pearl = function(str) guide.pearl = str end,
     found = function(id, who) guide.brain:Share(id, who, G.GetTime()) end,
 }
 local function Receive(kind, a, b)
-    if guide ~= nil and FromServer[kind] ~= nil and type(a) ~= "table" then FromServer[kind](a, b) end
+    if guide ~= nil and FromServer[kind] ~= nil and type(a) ~= "table" then FromServer[kind](a, b)
+    elseif kind == "answer" then G.ChatHistory:SendCommandResponse(a) end -- the narrator is off, but someone asked
 end
 AddClientModRPCHandler(NS, "Tell", Receive)
 
@@ -277,6 +295,9 @@ local function TellAll(kind, a, b, except)
         if player ~= except then Tell(player, kind, a, b) end
     end
 end
+
+-- Other mods on the server can speak through him (Claude Live does)
+G.rawset(G, "LookoutGuide", { Say = function(player, text) Tell(player, "answer", text) end })
 
 local shared = {} -- finds already announced in this session
 
